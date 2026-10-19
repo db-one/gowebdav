@@ -1,0 +1,20 @@
+# 构建产物
+/goWebDav
+gowebdav
+/dist/
+*.exe
+
+# 测试/运行产物
+/test/e2e/*.log
+*.test
+coverage.out
+
+# 运行时数据（不要把用户的文件或回收站提交上去）
+/data/
+/.gowebdav_trash/
+config.json
+
+# 编辑器
+.vscode/
+.idea/
+*.swp

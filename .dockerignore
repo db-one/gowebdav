@@ -1,0 +1,9 @@
+# Docker 构建上下文裁剪（源码构建只需要 go 源码与静态资源）
+.git
+.gitignore
+*.md
+!README.md
+docs
+test
+docker-compose.yml
+LICENSE

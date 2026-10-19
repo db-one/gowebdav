@@ -1,0 +1,230 @@
+name: Release
+
+# 触发时机：
+#   - 推送到 main / master  → 跑测试 + 构建镜像（打分支标签与 sha 标签）
+#   - 推送 v* 标签          → 跑测试 + 构建镜像（另打 latest 与语义化版本）+ 生成 Release 并附上裸二进制
+#   - Pull Request          → 只跑测试与构建，不推送任何东西
+#   - 手动触发（Actions 页面 Run workflow）
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+# 顶层给最小权限，需要写权限的 job 单独声明（最小权限原则）
+permissions:
+  contents: read
+
+# 同一分支/标签重复推送时，取消上一次尚未跑完的流程
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REGISTRY: ghcr.io
+  # 镜像名固定。以后若改仓库名，只改这一处即可。
+  IMAGE_NAME: gowebdav
+
+jobs:
+  # ---------- 1. 测试门禁：任何产物都必须先过测试 ----------
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          # 从 go.mod 的 go 指令读取版本（当前 1.27），升级 Go 时无需改本文件
+          go-version-file: go.mod
+          cache: true
+
+      - name: go vet
+        run: go vet ./...
+
+      # -race 在 GitHub runner 上可用（runner 自带 gcc）；本地无 C 编译器时用 go test ./...
+      - name: go test
+        run: go test -race -count=1 ./...
+
+      - name: Set up Node（端到端脚本需要 node 20+）
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # run.sh 自带编译、造数据、启动 4 个实例、跑完自动清理，不依赖本机预装任何东西。
+      # 只用 node 内置模块（无 npm install、无 playwright），因此 CI 里可直接运行。
+      - name: E2E（WebDAV 协议 + 界面 API + 只读/匿名/base-path/缩略图）
+        run: ./test/e2e/run.sh
+
+      - name: Upload E2E logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-logs
+          path: /tmp/gowebdav-e2e/*.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # ---------- 2. 统一计算版本号（只算一次，其余 job 共用） ----------
+  meta:
+    name: Compute version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      image: ${{ steps.v.outputs.image }}
+    steps:
+      - name: Derive version from tag or commit
+        id: v
+        env:
+          # 关键：所有外部输入都经 env 传入，绝不直接内插进 run 脚本。
+          # 否则形如 v1.0.0";rm -rf /  的标签会造成脚本注入。
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$REF_TYPE" = "tag" ]; then
+            version="$REF_NAME"                        # 例如 v1.2.3
+          else
+            version="dev-$(echo "$SHA" | cut -c1-7)"   # 例如 dev-a1b2c3d
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "image=${REGISTRY}/${GITHUB_REPOSITORY_OWNER}/${IMAGE_NAME}" >> "$GITHUB_OUTPUT"
+          echo "版本号: $version"
+
+  # ---------- 3. 构建并推送 Docker 镜像（amd64 + arm64） ----------
+  docker:
+    name: Build and push image
+    needs: [test, meta]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write      # 推送到 ghcr.io 必需
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU（构建 arm64 需要）
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # PR 不推送，因此也无需登录
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          # GITHUB_TOKEN 是每个仓库自带的临时令牌，配合上面的
+          # permissions: packages: write 即可推送，无需手动创建任何 secret。
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Generate image tags and labels
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ needs.meta.outputs.image }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest,enable=${{ github.ref_type == 'tag' }}
+            type=sha,format=short
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # 传给 Dockerfile 的 ARG VERSION，链接器据此写入 config.Version
+          build-args: |
+            VERSION=${{ needs.meta.outputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ---------- 4. 裸二进制（多平台），作为 artifact 上传 ----------
+  binaries:
+    name: Build binary ${{ matrix.suffix }}
+    needs: [test, meta]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { goos: linux,   goarch: amd64, suffix: linux-amd64 }
+          - { goos: linux,   goarch: arm64, suffix: linux-arm64 }
+          - { goos: linux,   goarch: arm,   suffix: linux-armv7, goarm: '7' }
+          - { goos: darwin,  goarch: amd64, suffix: darwin-amd64 }
+          - { goos: darwin,  goarch: arm64, suffix: darwin-arm64 }
+          - { goos: windows, goarch: amd64, suffix: windows-amd64.exe }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          GOARM: ${{ matrix.goarm }}
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          CGO_ENABLED=0 go build -trimpath \
+            -ldflags="-s -w -X github.com/hetykai/gowebdav/internal/config.Version=${VERSION}" \
+            -o "dist/goWebDav-${{ matrix.suffix }}" .
+          echo "--- 校验注入的版本号（只在可本机执行的 linux/amd64 上做）---"
+          if [ "${{ matrix.suffix }}" = "linux-amd64" ]; then
+            ./dist/goWebDav-linux-amd64 --version
+          fi
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: goWebDav-${{ matrix.suffix }}
+          path: dist/goWebDav-${{ matrix.suffix }}
+          if-no-files-found: error
+          retention-days: 14
+
+  # ---------- 5. 打标签时创建 Release，并挂上全部裸二进制 ----------
+  release:
+    name: Publish GitHub Release
+    if: github.ref_type == 'tag'
+    needs: [test, meta, binaries]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write      # 创建 Release 必需
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # 生成变更日志需要完整提交历史
+
+      - name: Download all binaries
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          # 同样使用自带的 GITHUB_TOKEN，无需手动创建任何 secret
+          files: dist/*
+          generate_release_notes: true
+          fail_on_unmatched_files: true

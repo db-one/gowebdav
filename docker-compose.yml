@@ -1,0 +1,22 @@
+services:
+  gowebdav:
+    build: .
+    image: gowebdav:2.0
+    container_name: gowebdav
+    restart: always
+    ports:
+      - "80:80"
+    environment:
+      TZ: Asia/Shanghai
+      # 认证（二选一）：明文密码，或 bcrypt 哈希（见 README）
+      GOWEBDAV_USER: admin
+      GOWEBDAV_PASSWORD: change-me
+      # 可选配置（全部都有默认值，详见 README / config.example.json）
+      # GOWEBDAV_READONLY: "false"
+      # GOWEBDAV_UI: auto            # auto | on | off
+      # GOWEBDAV_TRASH: on           # 回收站 on | off
+      # GOWEBDAV_LOG_LEVEL: info     # debug | info | warn | error
+      # GOWEBDAV_LOG_FILE: /data/logs/audit.jsonl
+      # GOWEBDAV_MAX_UPLOAD_MB: "0"  # 0 = 不限
+    volumes:
+      - ./data:/data

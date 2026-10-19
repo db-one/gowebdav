@@ -1,0 +1,36 @@
+{
+  "dir": "/data",
+  "http": ":80",
+  "base_path": "/",
+  "user": "admin",
+  "password": "change-me",
+  "password_bcrypt": "",
+  "readonly": false,
+  "follow_symlinks": false,
+
+  "ui": "auto",
+  "allow_anonymous_ui": false,
+  "max_upload_mb": 0,
+  "thumbnails": "on",
+  "thumb_cache_dir": "",
+  "session_hours": 168,
+
+  "trash": "on",
+  "trash_dir_name": ".gowebdav_trash",
+  "trash_keep_hours": 720,
+
+  "search_limit": 2000,
+  "walk_max_files": 500000,
+
+  "log_level": "info",
+  "log_format": "text",
+  "log_file": "",
+  "log_ring_size": 5000,
+
+  "trusted_proxy": false,
+  "write_timeout_seconds": 0,
+
+  "https_mode": false,
+  "https_cert_file": "cert.pem",
+  "https_key_file": "key.pem"
+}
