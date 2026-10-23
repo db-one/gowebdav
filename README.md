@@ -1,5 +1,16 @@
 # goWebDav 2.0
 
+> ## ⚠️ 重要声明（请先阅读）
+>
+> - **本项目由 AI 生成**，仅用于**个人自用**，未经任何专业安全审计，也未经过生产环境验证。
+> - 本项目**可能包含未知的 BUG、缺陷或安全漏洞**，包括但不限于：认证绕过、路径穿越、
+>   任意文件读写、拒绝服务等。请勿直接暴露在公网，也不要用于存放重要或敏感数据。
+> - 本项目按 **GPL-3.0 的"无担保"条款**分发（见 [LICENSE](LICENSE) 第 15、16 条）：
+>   作者**不对任何使用后果承担责任**。因使用、误用或无法使用本项目而导致的任何
+>   直接或间接损失（包括数据丢失、服务中断、信息泄露等），**全部由使用者自行承担**。
+> - 如果你打算将它用于他人可访问的环境，请先自行完成安全评估、代码审计与测试。
+> - **继续使用即表示你已阅读、理解并接受上述全部内容。**
+
 带 **Web 管理界面**的 WebDAV 服务器 —— 由 [hetykai/goWebDav](https://github.com/hetykai/goWebDav)（2018 年后停止维护、无管理界面）重新构建而来。
 
 - **一个静态二进制**：WebDAV 服务、管理界面、回收站、日志、搜索全部内嵌，零运行时依赖
@@ -20,7 +31,7 @@ docker run -d --name goWebDav \
   -v ${PWD}:/data \
   -e GOWEBDAV_PASSWORD=你的密码 \
   --restart=always \
-  ghcr.io/<你的用户名>/gowebdav:latest
+  ghcr.io/db-one/gowebdav:latest
 ```
 
 ### 本地构建镜像
@@ -48,39 +59,6 @@ docker compose up -d --build
 
 见 [docker-compose.yml](docker-compose.yml)，注意把 `GOWEBDAV_PASSWORD` 改掉。
 
-### 直接运行二进制
-
-```bash
-go build -o goWebDav .
-./goWebDav -dir /data -http :80 -user admin -password 你的密码
-```
-
-> 未配置密码时，管理界面默认不会开放（`-ui auto`）。仅本机/内网临时使用可加 `-ui on`。
-
-## 镜像体积
-
-运行镜像基于 **`scratch`（空镜像）**，即最终镜像里只有一个静态二进制，没有 shell、
-没有包管理器、没有基础系统。约 **8.1MB**（gzip 后约 3.3MB，接近实际拉取量）；
-如果改用 `alpine` 加装 `tzdata`，大约是 **13MB**。
-
-之所以能不用任何基础镜像：
-
-| 通常需要的东西 | 本项目的做法 |
-| --- | --- |
-| libc（musl/glibc） | `CGO_ENABLED=0` 静态链接 |
-| `tzdata` 包（时区） | 用 `internal/tzdata` 把 IANA 时区库编进二进制（约 +400KB，省掉约 3.5MB 的包） |
-| `ca-certificates` | 服务端不对外发起 TLS 请求，用不到 |
-| `/etc/mime.types` | MIME 类型在 `internal/filekind` 中内置 |
-| `wget`/`curl` 排查 | 不需要；日志走 stdout，`docker logs` 即可 |
-
-因此 `TZ=Asia/Shanghai` 在 scratch 镜像里依然生效——时区数据来自二进制内部，
-而不是系统文件（已实测：隐藏系统时区后，日志时间戳仍正确显示为 UTC+8）。
-
-> **注意**：scratch 镜像里**没有 `/bin/sh`**。若你需要 `docker exec` 进去排查，
-> 把 `Dockerfile` 里的 `FROM scratch` 换成 `FROM alpine:3.21` 并加一行
-> `RUN apk add --no-cache tzdata`（Dockerfile 末尾有现成注释，代价是镜像约增大 5MB）。
-> 另外，以 `--read-only` 启动时，缩略图缓存需要可写的 `/tmp`：
-> `--read-only --tmpfs /tmp:rw,size=32m`。
 
 ## 管理界面功能
 
@@ -288,6 +266,19 @@ goWebDav/
 └── LICENSE                    # GPL-3.0（继承自原项目）
 ```
 
+
+本项目实际用到的代码来源：
+
+| 来源 | 内容 |
+| --- | --- |
+| `golang.org/x/net/webdav` | WebDAV 协议实现（Google 官方维护，非原项目代码） |
+| `golang.org/x/crypto`、`golang.org/x/image` | bcrypt 密码哈希、图片缩放 |
+| `internal/`（本项目新写） | 配置、认证、存储、回收站、缩略图、日志、HTTP 路由等约 5900 行 |
+| `internal/webui/static/`（本项目新写） | 中文管理界面 SPA（原生 JS，无框架） |
+
 ## License
 
-[GPL-3.0](LICENSE)（与原项目一致）
+[GPL-3.0](LICENSE)（与原项目一致）。
+
+> 依 GPL-3.0 第 15、16 条，本项目**不提供任何担保**。它是 AI 生成的个人自用项目，
+> 可能含有未知缺陷或安全问题；因使用产生的任何后果由使用者自行承担。详见文首声明。

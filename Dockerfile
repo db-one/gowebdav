@@ -20,10 +20,12 @@ RUN go mod download
 # 再拷源码编译（internal/webui/static 通过 go:embed 进二进制）
 COPY . .
 ARG VERSION=dev
+# 模块名不写死，直接从 go.mod 第一行读取，因此改 module 名后无需改本文件。
 # -trimpath 去掉本机绝对路径；-s -w 去符号表与调试信息（约省 30%）；
 # -X 把版本号写进 config.Version，使镜像内版本与 git tag 一致。
-RUN go build -trimpath \
-      -ldflags="-s -w -X github.com/hetykai/gowebdav/internal/config.Version=${VERSION}" \
+RUN MODULE="$(go list -m)" && \
+    go build -trimpath \
+      -ldflags="-s -w -X ${MODULE}/internal/config.Version=${VERSION}" \
       -o /out/goWebDav .
 
 # ---------- 运行阶段：空镜像，只有一个静态二进制 ----------

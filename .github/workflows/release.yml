@@ -146,7 +146,7 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # 传给 Dockerfile 的 ARG VERSION，链接器据此写入 config.Version
+          # Dockerfile 自己从 go.mod 读取模块名，这里只需传版本号
           build-args: |
             VERSION=${{ needs.meta.outputs.version }}
           cache-from: type=gha
@@ -185,8 +185,11 @@ jobs:
           VERSION: ${{ needs.meta.outputs.version }}
         run: |
           set -euo pipefail
+          # 模块名从 go.mod 读取，不写死；改 module 名后本文件无需改动
+          MODULE="$(go list -m)"
+          echo "模块: $MODULE  版本: $VERSION"
           CGO_ENABLED=0 go build -trimpath \
-            -ldflags="-s -w -X github.com/hetykai/gowebdav/internal/config.Version=${VERSION}" \
+            -ldflags="-s -w -X ${MODULE}/internal/config.Version=${VERSION}" \
             -o "dist/goWebDav-${{ matrix.suffix }}" .
           echo "--- 校验注入的版本号（只在可本机执行的 linux/amd64 上做）---"
           if [ "${{ matrix.suffix }}" = "linux-amd64" ]; then
