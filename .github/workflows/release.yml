@@ -58,7 +58,9 @@ jobs:
       # run.sh 自带编译、造数据、启动 4 个实例、跑完自动清理，不依赖本机预装任何东西。
       # 只用 node 内置模块（无 npm install、无 playwright），因此 CI 里可直接运行。
       - name: E2E（WebDAV 协议 + 界面 API + 只读/匿名/base-path/缩略图）
-        run: ./test/e2e/run.sh
+        run: |
+          chmod +x ./test/e2e/run.sh
+          ./test/e2e/run.sh
 
       - name: Upload E2E logs on failure
         if: failure()
