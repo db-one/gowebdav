@@ -3,8 +3,8 @@ package server
 import (
 	"net/http"
 
-	"github.com/hetykai/gowebdav/internal/logging"
-	"github.com/hetykai/gowebdav/internal/storage"
+	"github.com/db-one/gowebdav/internal/logging"
+	"github.com/db-one/gowebdav/internal/storage"
 )
 
 func (s *Server) requireTrash(w http.ResponseWriter) bool {

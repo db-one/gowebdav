@@ -23,7 +23,7 @@ import (
 
 	"golang.org/x/image/draw"
 
-	"github.com/hetykai/gowebdav/internal/filekind"
+	"github.com/db-one/gowebdav/internal/filekind"
 )
 
 // Thumbs 图片缩略图生成与磁盘缓存。

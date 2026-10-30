@@ -8,7 +8,7 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/hetykai/gowebdav/internal/config"
+	"github.com/db-one/gowebdav/internal/config"
 )
 
 func testCfg(mut ...func(*config.Config)) *config.Config {

@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hetykai/gowebdav/internal/auth"
+	"github.com/db-one/gowebdav/internal/auth"
 
-	"github.com/hetykai/gowebdav/internal/filekind"
-	"github.com/hetykai/gowebdav/internal/storage"
+	"github.com/db-one/gowebdav/internal/filekind"
+	"github.com/db-one/gowebdav/internal/storage"
 )
 
 // FileEntry 是所有涉及文件的 API 对象（契约见 docs/API.md §通用约定）。

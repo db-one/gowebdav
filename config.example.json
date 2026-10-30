@@ -6,7 +6,6 @@
   "password": "change-me",
   "password_bcrypt": "",
   "readonly": false,
-  "follow_symlinks": false,
 
   "ui": "auto",
   "allow_anonymous_ui": false,
@@ -28,7 +27,7 @@
   "log_ring_size": 5000,
 
   "trusted_proxy": false,
-  "write_timeout_seconds": 0,
+  "write_timeout_seconds": 3600,
 
   "https_mode": false,
   "https_cert_file": "cert.pem",

@@ -5,8 +5,8 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/hetykai/gowebdav/internal/config"
-	"github.com/hetykai/gowebdav/internal/storage"
+	"github.com/db-one/gowebdav/internal/config"
+	"github.com/db-one/gowebdav/internal/storage"
 )
 
 // handleStats GET /api/stats（契约 §9）。

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hetykai/gowebdav/internal/logging"
+	"github.com/db-one/gowebdav/internal/logging"
 )
 
 // handleLogs GET /api/logs?level=&q=&limit=&before=&format=。

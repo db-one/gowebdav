@@ -13,8 +13,8 @@ import (
 
 	"golang.org/x/net/webdav"
 
-	"github.com/hetykai/gowebdav/internal/config"
-	"github.com/hetykai/gowebdav/internal/storage"
+	"github.com/db-one/gowebdav/internal/config"
+	"github.com/db-one/gowebdav/internal/storage"
 )
 
 // davFS 把 storage.Store 接入 golang.org/x/net/webdav.FileSystem。
@@ -80,7 +80,7 @@ func (fsys *davFS) OpenFile(_ context.Context, name string, flag int, perm os.Fi
 	if err != nil {
 		return nil, err
 	}
-	abs, err := fsys.store.Resolve(clean, fsys.cfg.FollowSymlinks)
+	abs, err := fsys.store.Resolve(clean, false)
 	if err != nil {
 		return nil, err
 	}
@@ -153,11 +153,11 @@ func (fsys *davFS) Rename(_ context.Context, oldName, newName string) error {
 	if fsys.isHiddenPath(oldName) || fsys.isHiddenPath(newName) {
 		return fsys.notExist()
 	}
-	src, err := fsys.store.Resolve(oldName, fsys.cfg.FollowSymlinks)
+	src, err := fsys.store.Resolve(oldName, false)
 	if err != nil {
 		return err
 	}
-	dst, err := fsys.store.Resolve(newName, fsys.cfg.FollowSymlinks)
+	dst, err := fsys.store.Resolve(newName, false)
 	if err != nil {
 		return err
 	}

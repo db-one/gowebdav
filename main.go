@@ -15,12 +15,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/hetykai/gowebdav/internal/config"
-	"github.com/hetykai/gowebdav/internal/logging"
-	"github.com/hetykai/gowebdav/internal/server"
+	"github.com/db-one/gowebdav/internal/config"
+	"github.com/db-one/gowebdav/internal/logging"
+	"github.com/db-one/gowebdav/internal/server"
 	// 仅为副作用导入：内嵌 IANA 时区库，使 TZ=Asia/Shanghai 在
 	// 未安装 tzdata 的极简镜像里也能正确生效（详见包注释）。
-	_ "github.com/hetykai/gowebdav/internal/tzdata"
+	_ "github.com/db-one/gowebdav/internal/tzdata"
 )
 
 func main() {

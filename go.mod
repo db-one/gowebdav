@@ -1,4 +1,4 @@
-module github.com/hetykai/gowebdav
+module github.com/db-one/gowebdav
 
 go 1.27.0
 

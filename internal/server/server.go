@@ -25,11 +25,11 @@ import (
 
 	"golang.org/x/net/webdav"
 
-	"github.com/hetykai/gowebdav/internal/auth"
-	"github.com/hetykai/gowebdav/internal/config"
-	"github.com/hetykai/gowebdav/internal/logging"
-	"github.com/hetykai/gowebdav/internal/storage"
-	"github.com/hetykai/gowebdav/internal/webui"
+	"github.com/db-one/gowebdav/internal/auth"
+	"github.com/db-one/gowebdav/internal/config"
+	"github.com/db-one/gowebdav/internal/logging"
+	"github.com/db-one/gowebdav/internal/storage"
+	"github.com/db-one/gowebdav/internal/webui"
 )
 
 // Server 是全部 HTTP 能力的宿主。
@@ -52,7 +52,7 @@ type Server struct {
 
 // New 构建 Server。
 func New(cfg *config.Config, logger *logging.Logger) (*Server, error) {
-	store, err := storage.NewStore(cfg.Root, cfg.FollowSymlinks, cfg.ReadOnly)
+	store, err := storage.NewStore(cfg.Root, false, cfg.ReadOnly)
 	if err != nil {
 		return nil, err
 	}
@@ -291,7 +291,7 @@ func (s *Server) serveUI(w http.ResponseWriter, r *http.Request, urlPath string)
 		return
 	}
 
-	abs, err := s.store.Resolve(clean, s.cfg.FollowSymlinks)
+	abs, err := s.store.Resolve(clean, false)
 	if err != nil {
 		s.serveIndex(w, r)
 		return

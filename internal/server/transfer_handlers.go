@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hetykai/gowebdav/internal/filekind"
-	"github.com/hetykai/gowebdav/internal/logging"
-	"github.com/hetykai/gowebdav/internal/storage"
+	"github.com/db-one/gowebdav/internal/filekind"
+	"github.com/db-one/gowebdav/internal/logging"
+	"github.com/db-one/gowebdav/internal/storage"
 )
 
 // handleUpload POST /api/upload?path=/dir&overwrite=0|1
@@ -77,7 +77,7 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		target := path.Join(logical, base)
-		abs, rerr := s.store.Resolve(target, s.cfg.FollowSymlinks)
+		abs, rerr := s.store.Resolve(target, false)
 		if rerr != nil {
 			part.Close()
 			failed = append(failed, map[string]string{"name": base, "error": rerr.Error()})
@@ -177,7 +177,7 @@ func (s *Server) handleDownload(w http.ResponseWriter, r *http.Request) {
 	if w.Header().Get("Content-Type") == "application/json; charset=utf-8" {
 		return // guardHidden 已写错误
 	}
-	abs, rerr := s.store.Resolve(logical, s.cfg.FollowSymlinks)
+	abs, rerr := s.store.Resolve(logical, false)
 	if rerr != nil {
 		s.handleErr(w, rerr, "下载")
 		return
@@ -209,7 +209,7 @@ func (s *Server) downloadZip(w http.ResponseWriter, r *http.Request) {
 			s.writeErr(w, http.StatusForbidden, "forbidden", "回收站条目不可打包")
 			return
 		}
-		abs, rerr := s.store.Resolve(logical, s.cfg.FollowSymlinks)
+		abs, rerr := s.store.Resolve(logical, false)
 		if rerr != nil {
 			s.handleErr(w, rerr, "打包")
 			return
@@ -303,7 +303,7 @@ func (s *Server) handleRaw(w http.ResponseWriter, r *http.Request) {
 		s.writeErr(w, http.StatusNotFound, "not_found", "回收站条目请先还原")
 		return
 	}
-	abs, rerr := s.store.Resolve(logical, s.cfg.FollowSymlinks)
+	abs, rerr := s.store.Resolve(logical, false)
 	if rerr != nil {
 		s.handleErr(w, rerr, "读取")
 		return
@@ -327,7 +327,7 @@ func (s *Server) handleThumb(w http.ResponseWriter, r *http.Request) {
 		s.writeErr(w, http.StatusNotFound, "not_found", "回收站条目请先还原")
 		return
 	}
-	abs, rerr := s.store.Resolve(logical, s.cfg.FollowSymlinks)
+	abs, rerr := s.store.Resolve(logical, false)
 	if rerr != nil {
 		s.handleErr(w, rerr, "缩略图")
 		return

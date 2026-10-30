@@ -21,33 +21,73 @@
 
 ## 快速开始
 
-### 直接用官方镜像（推荐）
+### 直接用官方镜像
 
 每次打标签，CI 都会把镜像发到 GitHub Container Registry：
 
 ```bash
-docker run -d --name goWebDav \
-  -p 80:80 \
-  -v ${PWD}:/data \
-  -e GOWEBDAV_PASSWORD=你的密码 \
-  --restart=always \
-  ghcr.io/db-one/gowebdav:latest
+services:
+  gowebdav:
+    # 本地构建用 build，正式用改为 image: ghcr.io/db-one/gowebdav:latest
+    image: gowebdav:2.0
+    container_name: gowebdav
+    restart: unless-stopped
+    ports:
+      - "8020:80"          # 宿主机端口:容器端口，按需改
+    environment:
+      # ========== 必填 ==========
+      TZ: Asia/Shanghai                     # 时区（scratch 镜像已内嵌 tzdata，也可不设）
+      GOWEBDAV_DIR: /data                   # WebDAV 根目录（必须是容器内绝对路径）
+      GOWEBDAV_USER: admin                  # WebDAV 用户名
+      GOWEBDAV_PASSWORD: change-me          # 明文密码（WebDAV Basic + 界面登录共用）
+
+      # ========== 认证（二选一）==========
+      # GOWEBDAV_PASSWORD_BCRYPT: ""        # bcrypt 哈希（优先于明文密码，生成: htpasswd -nbB admin password | cut -d: -f2）
+
+      # ========== 监听 ==========
+      # GOWEBDAV_HTTP: ":80"                # 监听地址（默认 :80）
+      # GOWEBDAV_BASE_PATH: "/"             # URL 前缀（默认 /，如 /dav 需配合反代）
+
+      # ========== 管理界面 ==========
+      # GOWEBDAV_UI: "auto"                 # auto | on | off（默认 auto：有密码才开启界面）
+      # GOWEBDAV_ALLOW_ANON_UI: "false"     # 无密码也允许打开界面（默认 false，不安全）
+      # GOWEBDAV_MAX_UPLOAD_MB: "0"         # 单文件上传上限 MB，0 = 不限（默认 0）
+      # GOWEBDAV_THUMBNAILS: "on"           # 缩略图 on | off（默认 on）
+      # GOWEBDAV_THUMB_CACHE_DIR: ""        # 缩略图缓存目录（默认系统临时目录 /tmp）
+      # GOWEBDAV_SESSION_HOURS: "168"       # 登录有效期小时（默认 168 = 7 天）
+
+      # ========== 回收站 ==========
+      # GOWEBDAV_TRASH: "on"                # 回收站 on | off（默认 on）
+      # GOWEBDAV_TRASH_DIR: ".gowebdav_trash"  # 回收站目录名（默认 .gowebdav_trash，根目录下自动隐藏）
+      # GOWEBDAV_TRASH_KEEP_HOURS: "720"    # 保留小时数（默认 720 = 30 天）
+
+      # ========== 日志 ==========
+      # GOWEBDAV_LOG_LEVEL: "info"          # debug | info | warn | error（默认 info）
+      # GOWEBDAV_LOG_FORMAT: "text"         # text | json（默认 text）
+      # GOWEBDAV_LOG_FILE: ""               # 审计日志路径（JSON Lines，默认不落盘；建议挂卷后用 /data/logs/audit.jsonl）
+      # GOWEBDAV_LOG_RING: "5000"           # 内存日志条数（默认 5000，界面可查）
+
+      # ========== 搜索 / 统计 ==========
+      # GOWEBDAV_SEARCH_LIMIT: "2000"       # 搜索结果上限（默认 2000，最大 20000）
+      # GOWEBDAV_WALK_MAX_FILES: "500000"   # 统计快照遍历上限（默认 500000）
+
+      # ========== 网络 / 安全 ==========
+      # GOWEBDAV_TRUSTED_PROXY: "false"     # 信任 X-Forwarded-For 取真实 IP（默认 false，反代后设 true）
+      # GOWEBDAV_WRITE_TIMEOUT_SECONDS: "3600"  # 写超时秒数（默认 3600 = 60 分钟，0 = 不限制）
+
+      # ========== 只读模式 ==========
+      # GOWEBDAV_READONLY: "false"          # 只读模式（默认 false，拒绝一切写操作）
+
+    volumes:
+      - ./data:/data                # 数据卷（必挂）
+      # - ./logs:/data/logs         # 审计日志落盘用（需配合 GOWEBDAV_LOG_FILE）
+
+    # 如需以只读根文件系统运行（更安全），需额外给 /tmp 可写空间：
+    # read_only: true
+    # tmpfs:
+    #   - /tmp:rw,size=32m
 ```
 
-### 本地构建镜像
-
-```bash
-# 构建镜像
-docker build -t gowebdav:2.0 .
-
-# 运行（参数与原版 hety/gowebdav 命令兼容）
-docker run -d --name goWebDav \
-  -p 80:80 \
-  -v ${PWD}:/data \
-  -e GOWEBDAV_PASSWORD=你的密码 \
-  --restart=always \
-  gowebdav:2.0
-```
 
 浏览器打开 `http://服务器IP/` 即是管理界面；WebDAV 客户端地址也是同一个。
 
@@ -138,7 +178,6 @@ docker compose up -d --build
 搜索/统计:
   -search-limit n       搜索结果上限，默认 2000
   -walk-max-files n     统计快照遍历上限，默认 500000
-  -follow-symlinks      允许跟随符号链接，默认禁止（防越出根目录）
 
 其它:
   -read-only            只读模式（拒绝一切写操作）
@@ -198,7 +237,6 @@ docker run -v ${PWD}:/data -p 80:80 -d --name goWebDav gowebdav:2.0 ./goWebDav -
 - `DELETE` 默认进回收站（`-trash off` 恢复原行为）
 - 旧 HTTPS 参数被忽略并打印告警（本项目不提供 TLS）
 - 未配置密码时管理界面默认不开放（原版整站裸奔）
-- 增加符号链接越界防护（`-follow-symlinks` 可放开）
 
 ## 安全说明
 

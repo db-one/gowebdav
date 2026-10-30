@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hetykai/gowebdav/internal/auth"
-	"github.com/hetykai/gowebdav/internal/config"
-	"github.com/hetykai/gowebdav/internal/logging"
+	"github.com/db-one/gowebdav/internal/auth"
+	"github.com/db-one/gowebdav/internal/config"
+	"github.com/db-one/gowebdav/internal/logging"
 )
 
 func TestDavUserAgent(t *testing.T) {

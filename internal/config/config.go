@@ -21,7 +21,7 @@ import (
 //
 // 必须是 var 而非 const：const 无法被链接器改写，release 流水线用
 //
-//	go build -ldflags "-X github.com/hetykai/gowebdav/internal/config.Version=v2.0.0"
+//	go build -ldflags "-X github.com/db-one/gowebdav/internal/config.Version=v2.0.0"
 //
 // 把 git tag 注入进来。注入失败时保持下面的默认值，不会导致构建失败。
 var Version = "2.0.0"
@@ -33,7 +33,6 @@ type Config struct {
 	Addr           string // 监听地址，例如 ":80"
 	BasePath       string // URL 前缀，默认 "/"
 	ReadOnly       bool   // 只读模式
-	FollowSymlinks bool   // 是否允许跟随符号链接（默认 false）
 
 	// 认证（单一凭据，不做多用户/权限）
 	User           string        // WebDAV Basic 用户名
@@ -84,7 +83,7 @@ type fileConfig struct {
 	Password       *string `json:"password"`
 	PasswordBcrypt *string `json:"password_bcrypt"`
 	ReadOnly       *bool   `json:"readonly"`
-	FollowSymlinks *bool   `json:"follow_symlinks"`
+	
 
 	UI            *string `json:"ui"` // auto|on|off
 	AllowAnonUI   *bool   `json:"allow_anonymous_ui"`
@@ -126,7 +125,6 @@ func Parse(args []string) (*Config, error) {
 		fPass     = fs.String("password", "", "密码（同时用于管理界面登录）")
 		fBcrypt   = fs.String("password-bcrypt", "", "密码的 bcrypt 哈希（优先于 -password）")
 		fRO       = fs.Bool("read-only", false, "只读模式")
-		fLink     = fs.Bool("follow-symlinks", false, "允许跟随符号链接（默认禁止）")
 		fUI       = fs.String("ui", "", "管理界面 auto|on|off（默认 auto）")
 		fAnon     = fs.Bool("allow-anonymous-ui", false, "无密码时也允许打开管理界面（不安全）")
 		fUpload   = fs.Int64("max-upload-mb", 0, "单文件上传上限(MB)，<=0 不限制")
@@ -143,7 +141,7 @@ func Parse(args []string) (*Config, error) {
 		fLFile    = fs.String("log-file", "", "审计日志文件路径（JSON Lines）")
 		fLRing    = fs.Int("log-ring", 0, "内存日志条数，默认 5000")
 		fProxy    = fs.Bool("trusted-proxy", false, "信任 X-Forwarded-For")
-		fTimeout  = fs.Int("write-timeout-seconds", 0, "写超时(秒)，默认 0")
+		fTimeout  = fs.Int("write-timeout-seconds", 3600, "写超时(秒)，默认 3600（60 分钟），0 表示不限制")
 		fConfig   = fs.String("config", "", "JSON 配置文件路径")
 		fVer      = fs.Bool("version", false, "打印版本信息后退出")
 
@@ -198,8 +196,6 @@ func Parse(args []string) (*Config, error) {
 			c.PasswordBcrypt = *fBcrypt
 		case "read-only":
 			c.ReadOnly = *fRO
-		case "follow-symlinks":
-			c.FollowSymlinks = *fLink
 		case "ui":
 			c.uiSwitch = *fUI
 		case "allow-anonymous-ui":
@@ -306,7 +302,6 @@ func (c *Config) applyFile(path string) error {
 	set(fc.Trash, &c.trashSwitch)
 	set(fc.Thumbnails, &c.thumbSwitch)
 	setb(fc.ReadOnly, &c.ReadOnly)
-	setb(fc.FollowSymlinks, &c.FollowSymlinks)
 	setb(fc.AllowAnonUI, &c.AllowAnonUI)
 	setb(fc.TrustedProxy, &c.TrustedProxy)
 	setb(fc.HTTPSMode, &c.DeprecatedHTTPS)
@@ -387,6 +382,7 @@ func (c *Config) applyEnv() {
 	envInt("GOWEBDAV_TRASH_KEEP_HOURS", func(n int64) { c.TrashKeepFor = time.Duration(n) * time.Hour })
 	envInt("GOWEBDAV_SEARCH_LIMIT", func(n int64) { c.SearchLimit = int(n) })
 	envInt("GOWEBDAV_LOG_RING", func(n int64) { c.LogRing = int(n) })
+	envInt("GOWEBDAV_WRITE_TIMEOUT_SECONDS", func(n int64) { c.WriteTimeout = time.Duration(n) * time.Second })
 }
 
 // normalize 归一化并校验。
@@ -491,7 +487,7 @@ func printUsage(w io.Writer) {
 监听:
   -http string          监听地址，默认 ":80"
   -base-path string     URL 前缀，默认 "/"
-  -write-timeout-seconds n  写超时，默认 0（不限制）
+  -write-timeout-seconds n  写超时，默认 3600（60 分钟），0 表示不限制
   -trusted-proxy        信任 X-Forwarded-For 取真实客户端 IP
 
 认证（单一凭据，不做多用户与权限）:
@@ -521,7 +517,6 @@ func printUsage(w io.Writer) {
 搜索 / 统计:
   -search-limit n       搜索结果上限，默认 2000
   -walk-max-files n     统计快照最多遍历文件数，默认 500000
-  -follow-symlinks      允许跟随符号链接（默认禁止，防越界）
 
 其它:
   -read-only            只读模式
@@ -533,7 +528,8 @@ func printUsage(w io.Writer) {
 
 环境变量: GOWEBDAV_DIR GOWEBDAV_HTTP GOWEBDAV_USER GOWEBDAV_PASSWORD
   GOWEBDAV_PASSWORD_BCRYPT GOWEBDAV_READONLY GOWEBDAV_UI GOWEBDAV_TRASH
-  GOWEBDAV_LOG_LEVEL GOWEBDAV_LOG_FILE GOWEBDAV_MAX_UPLOAD_MB GOWEBDAV_CONFIG ...
+  GOWEBDAV_LOG_LEVEL GOWEBDAV_LOG_FILE GOWEBDAV_MAX_UPLOAD_MB GOWEBDAV_CONFIG
+  GOWEBDAV_WRITE_TIMEOUT_SECONDS ...
 
 示例:
   goWebDav -dir /data -http :80 -user admin -password secret

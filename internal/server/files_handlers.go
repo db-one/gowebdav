@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hetykai/gowebdav/internal/filekind"
-	"github.com/hetykai/gowebdav/internal/logging"
-	"github.com/hetykai/gowebdav/internal/storage"
+	"github.com/db-one/gowebdav/internal/filekind"
+	"github.com/db-one/gowebdav/internal/logging"
+	"github.com/db-one/gowebdav/internal/storage"
 )
 
 // handleList GET /api/list?path=/。
