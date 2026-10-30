@@ -50,8 +50,8 @@ jobs:
 
       - name: E2E（WebDAV 协议 + 界面 API + 只读/匿名/base-path/缩略图）
         run: |
-          chmod +x ./test/e2e/run.sh
-          ./test/e2e/run.sh
+          chmod +x ./e2e/run.sh
+          ./e2e/run.sh
 
       - name: Upload E2E logs on failure
         if: failure()

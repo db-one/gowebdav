@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# goWebDav 端到端测试：构建 → 造数据 → 起三个实例（主/只读/匿名）→ 跑两套断言 → 清理。
-# 用法: ./test/e2e/run.sh   （需 node >= 20、go >= 1.24；占用 18080-18082 端口）
+# goWebDav 端到端测试：构建 → 造数据 → 起四个实例（主/只读/匿名/base-path）→ 跑两套断言 → 清理。
+# 用法: ./e2e/run.sh   （需 node >= 20、go >= 1.24；占用 18080-18084 端口）
 set -uo pipefail
 
-ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-E2E="$ROOT/test/e2e"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+E2E="$ROOT/e2e"
 WORK="${E2E_WORK:-/tmp/gowebdav-e2e}"
 BIN="$WORK/gowebdav"
 
@@ -24,7 +24,7 @@ printf 'x%.0s' $(seq 1 5000) > "$GWD_ROOT_MAIN/big.bin"
 echo "read-only fixture 数据" > "$GWD_ROOT_RO/hello.txt"
 echo "匿名实例文件" > "$GWD_ROOT_ANON/anon.txt"
 
-echo "==> 启动实例 (18080 主 / 18081 只读 / 18082 匿名)"
+echo "==> 启动实例 (18080 主 / 18081 只读 / 18082 匿名 / 18084 base-path)"
 PIDS=()
 cleanup() { for p in "${PIDS[@]:-}"; do kill "$p" 2>/dev/null; done; wait 2>/dev/null; }
 trap cleanup EXIT
@@ -50,7 +50,7 @@ echo "==> 第二套: 只读/匿名/缩略图"
 node "$E2E/e2e2.mjs"; RC2=$?
 
 echo "==> 实例日志（尾部）:"
-tail -3 "$WORK/main.log" "$WORK/ro.log" "$WORK/anon.log" 2>/dev/null
+tail -3 "$WORK/main.log" "$WORK/ro.log" "$WORK/anon.log" "$WORK/bp.log" 2>/dev/null
 
 if [ "$RC1" -eq 0 ] && [ "$RC2" -eq 0 ]; then
   echo "==> E2E 全部通过"
