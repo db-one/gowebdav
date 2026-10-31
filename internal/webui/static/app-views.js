@@ -219,7 +219,7 @@
   // 条目操作菜单（预览/编辑/下载/重命名/移动到/复制到/删除）
   function entryMenuItems(entry) {
     var items = [];
-    if (entry.canPreview) items.push({ label: '预览', fn: function () { openPreview(entry); } });
+    items.push({ label: '预览', fn: function () { openPreview(entry); } });
     if (entry.canEdit && !UI.readonly) items.push({ label: '编辑', fn: function () { openEditor(entry); } });
     items.push({ label: '下载', fn: function () { downloadPaths([entry.path]); } });
     if (!UI.readonly) {
@@ -318,22 +318,25 @@
     var foot = el('div');
     foot.innerHTML =
       '<button type="button" class="btn btn-primary" data-f="dl">' + UI.icon('download') + ' 下载</button>' +
+      '<button type="button" class="btn" data-f="copy">' + UI.icon('copy') + ' 复制链接</button>' +
       '<button type="button" class="btn" data-f="close">关闭</button>';
     var m = UI.modal({ title: '预览：' + entry.name, body: body, foot: foot, wide: true });
     foot.addEventListener('click', function (e) {
       var b = e.target.closest('[data-f]');
       if (!b) return;
       if (b.dataset.f === 'dl') downloadPaths([entry.path]);
+      if (b.dataset.f === 'copy') {
+        var rawUrl = UI.apiUrl('/api/raw', { path: entry.path, inline: 1 });
+        navigator.clipboard.writeText(rawUrl).then(function () {
+          UI.toast('链接已复制', 'success');
+        }).catch(function () { UI.toast('复制失败，请手动复制', 'warn'); });
+      }
       if (b.dataset.f === 'close') m.close();
     });
 
     var rawUrl = UI.apiUrl('/api/raw', { path: entry.path, inline: 1 });
     if (entry.isImage) {
       body.innerHTML = '<div class="pv-img-wrap"><img class="pv-img" loading="lazy" alt="" src="' + esc(rawUrl) + '"></div>';
-    } else if (entry.isPdf) {
-      // PDF 使用 iframe + PDF.js 渲染（如果可用），或直接嵌入
-      // 这里直接用 iframe，依赖浏览器内置 PDF 查看器
-      body.innerHTML = '<iframe class="pv-frame" title="pdf" src="' + esc(rawUrl) + '" sandbox="allow-scripts allow-same-origin"></iframe>';
     } else if (entry.isText && entry.canPreview) {
       body.innerHTML = skeleton(3);
       UI.api(UI.apiUrl('/api/text', { path: entry.path })).then(function (d) {
@@ -347,8 +350,13 @@
         body.appendChild(pre);
       }).catch(function (err) { body.innerHTML = metaTable(entry); UI.toast(err.message, 'error'); });
     } else {
+      // 不能预览的文件：显示元数据 + 链接/下载按钮（已放在 footer）
       body.innerHTML = metaTable(entry) +
-        (entry.canPreview ? '' : '<p class="dim">该类型不支持内联预览，请下载后打开。</p>');
+        '<div class="card pv-fallback" style="margin-top:12px;padding:16px;text-align:center;background:var(--bg-soft);border-radius:var(--radius)">' +
+        '<p class="dim" style="margin-bottom:14px">该类型不支持内联预览</p>' +
+        '<div class="spacer"></div>' +
+        '<p class="dim" style="font-size:12px;word-break:break-all">' + esc(rawUrl) + '</p>' +
+        '</div>';
     }
   }
 
@@ -682,7 +690,7 @@
     var ent = S.entries[Number(row.dataset.i)];
     if (!ent) return;
     if (ent.isDir) UI.navigate(filesHash(ent.path));
-    else if (ent.canPreview) openPreview(ent);
+    else openPreview(ent);
   }
 
   function fvContext(e) {
@@ -1209,14 +1217,18 @@
         statItem('只读模式', r.readonly ? '开启' : '关闭') +
         statItem('根目录', r.root || '—') +
         '</div>';
+      h += '<div class="card"><h3>最近变更</h3>';
       if (r.recent && r.recent.length) {
-        h += '<div class="card"><h3>最近变更</h3><table class="table recent-table"><tbody>' +
+        h += '<table class="table recent-table"><tbody>' +
           r.recent.slice(0, 10).map(function (e) {
             return '<tr><td>' + esc(e.name) + '</td><td class="dim">' + esc(e.path) + '</td>' +
               '<td><span class="badge">' + esc(e.op || '') + '</span></td>' +
               '<td class="dim">' + esc(UI.timeAgo(e.mtime)) + '</td></tr>';
-          }).join('') + '</tbody></table></div>';
+          }).join('') + '</tbody></table>';
+      } else {
+        h += '<div class="empty-state" style="padding:24px;text-align:center"><p class="dim">暂无最近操作记录</p></div>';
       }
+      h += '</div>';
       h += '<div class="card"><h3>如何连接</h3>' +
         '<p>本服务与管理界面共用同一端口，WebDAV 地址：</p>' +
         '<div class="dav-url"><code id="ab-url">' + esc(url) + '</code>' +
