@@ -119,14 +119,13 @@ jobs:
         with:
           images: ${{ needs.meta.outputs.image }}
           tags: |
-            # 日期标签（永久保留，如 v2026-10-29、v2026-10-29-rc1）
+            # 日期标签（永久保留，如 v2026-10-30、v2026-10-30-rc1）
             type=raw,value=${{ needs.meta.outputs.date_tag }}
-            # latest 永远指向最新手动构建
-            type=raw,value=latest
-            # 兼容：也打 short sha 标签便于回溯
+            # 提交短 SHA，便于按提交回溯
             type=sha,format=short
 
-      - name: Build and push
+      - name: Build and push (date + sha tags)
+        id: build
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -134,6 +133,18 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VERSION=${{ needs.meta.outputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Push latest tag (separate step to ensure it's last)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ needs.meta.outputs.image }}:latest
           build-args: |
             VERSION=${{ needs.meta.outputs.version }}
           cache-from: type=gha

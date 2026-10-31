@@ -29,7 +29,7 @@
 services:
   gowebdav:
     # 本地构建用 build，正式用改为 image: ghcr.io/db-one/gowebdav:latest
-    image: gowebdav:2.0
+    image: ghcr.io/db-one/gowebdav:latest
     container_name: gowebdav
     restart: unless-stopped
     ports:
@@ -39,7 +39,7 @@ services:
       TZ: Asia/Shanghai                     # 时区（scratch 镜像已内嵌 tzdata，也可不设）
       GOWEBDAV_DIR: /data                   # WebDAV 根目录（必须是容器内绝对路径）
       GOWEBDAV_USER: admin                  # WebDAV 用户名
-      GOWEBDAV_PASSWORD: change-me          # 明文密码（WebDAV Basic + 界面登录共用）
+      GOWEBDAV_PASSWORD: admin123          # 明文密码（WebDAV Basic + 界面登录共用）
 
       # ========== 认证（二选一）==========
       # GOWEBDAV_PASSWORD_BCRYPT: ""        # bcrypt 哈希（优先于明文密码，生成: htpasswd -nbB admin password | cut -d: -f2）
@@ -79,13 +79,16 @@ services:
       # GOWEBDAV_READONLY: "false"          # 只读模式（默认 false，拒绝一切写操作）
 
     volumes:
-      - ./data:/data                # 数据卷（必挂）
-      # - ./logs:/data/logs         # 审计日志落盘用（需配合 GOWEBDAV_LOG_FILE）
+      - /docker/gowebdav:/data                # 数据卷（必挂）
+      - /docker/gowebdav/logs:/data/logs      # 审计日志落盘用（需配合 GOWEBDAV_LOG_FILE）
 
     # 如需以只读根文件系统运行（更安全），需额外给 /tmp 可写空间：
     # read_only: true
     # tmpfs:
     #   - /tmp:rw,size=32m
+
+    network_mode: bridge
+
 ```
 
 

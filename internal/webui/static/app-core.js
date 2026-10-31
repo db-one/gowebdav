@@ -831,6 +831,16 @@
       if (shell) shell.classList.toggle('mobile-open');
     });
     bindOnce(el('btn-logout'), 'click', function () { logout(); });
+    // 移动端：点击遮罩/主内容区时自动收起侧边栏
+    bindOnce(document, 'click', function (e) {
+      var shell = el('app-shell');
+      if (!shell || !shell.classList.contains('mobile-open')) return;
+      var sidebar = el('sidebar');
+      var menuBtn = el('btn-menu');
+      if (sidebar && !sidebar.contains(e.target) && menuBtn && !menuBtn.contains(e.target)) {
+        shell.classList.remove('mobile-open');
+      }
+    });
     // 登录表单 submit 绑定。Views.login() 仅在 showLogin() 内被调用，
     // 而启动路径可能直接展示登录视图，故此处为权威绑定；Views 侧用
     // dataset.gwdBound 幂等标记，两处不会重复触发。

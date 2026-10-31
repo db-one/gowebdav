@@ -331,7 +331,9 @@
     if (entry.isImage) {
       body.innerHTML = '<div class="pv-img-wrap"><img class="pv-img" loading="lazy" alt="" src="' + esc(rawUrl) + '"></div>';
     } else if (entry.isPdf) {
-      body.innerHTML = '<iframe class="pv-frame" title="pdf" src="' + esc(rawUrl) + '"></iframe>';
+      // PDF 使用 iframe + PDF.js 渲染（如果可用），或直接嵌入
+      // 这里直接用 iframe，依赖浏览器内置 PDF 查看器
+      body.innerHTML = '<iframe class="pv-frame" title="pdf" src="' + esc(rawUrl) + '" sandbox="allow-scripts allow-same-origin"></iframe>';
     } else if (entry.isText && entry.canPreview) {
       body.innerHTML = skeleton(3);
       UI.api(UI.apiUrl('/api/text', { path: entry.path })).then(function (d) {

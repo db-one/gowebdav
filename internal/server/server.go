@@ -401,8 +401,13 @@ func (s *Server) serveRawFile(w http.ResponseWriter, r *http.Request, abs, logic
 		kind = "application/octet-stream"
 	}
 	w.Header().Set("Content-Type", kind)
+	// inline=true: 预览模式（iframe 嵌入、浏览器直接打开），不发送 attachment
+	// inline=false: 下载模式
 	if !inline {
 		w.Header().Set("Content-Disposition", contentDisposition(fi.Name(), "attachment"))
+	} else {
+		// 预览时明确声明 inline，避免某些浏览器/插件误触发下载
+		w.Header().Set("Content-Disposition", contentDisposition(fi.Name(), "inline"))
 	}
 	etag := etagOf(fi)
 	w.Header().Set("ETag", etag)
