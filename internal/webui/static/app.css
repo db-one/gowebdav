@@ -252,21 +252,26 @@ p { margin: 0; }
   background: var(--bg);
 }
 
-/* 预览窗口底部操作按钮（居中，参考参考风格） */
+/* 预览窗口底部操作按钮（居中） */
 .pv-actions {
   display: flex;
   justify-content: center;
-  gap: 10px;
-  padding: 12px 16px;
+  gap: 12px;
+  padding: 14px 20px;
   background: var(--bg-soft);
   border-top: 1px solid var(--border);
   border-radius: 0 0 var(--radius) var(--radius);
+}
+.pv-actions .btn {
+  min-width: 90px;
+  font-size: 13px;
+  padding: 8px 16px;
 }
 
 /* 不能预览文件的底部留白 */
 .pv-spacer {
   flex: 1;
-  min-height: 120px;
+  min-height: 140px;
 }
 
 /* ---------- 表单控件 ---------- */
@@ -1151,17 +1156,36 @@ th.sort-active::after,
 .about-h3 {
   font-size: 14px;
   font-weight: 600;
-  margin: 14px 0 10px;
+  margin: 16px 0 12px;
   color: var(--text);
+  padding-left: 8px;
 }
 
 .about-logout {
   display: flex;
   justify-content: center;
-  padding: 16px 0;
+  padding: 18px 0;
 }
 .about-logout .btn {
   margin: 0 4px;
+}
+
+/* 关于页面卡片左侧留白，与系统信息卡片（stat-item）保持一致 */
+#ab-root .card {
+  padding: 24px;
+  margin-left: 16px;
+}
+
+/* 长链接/命令行换行，避免移动端溢出 */
+.dav-url code {
+  word-break: break-all;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+}
+.table.howto td {
+  word-break: break-all;
+  overflow-wrap: break-word;
+  white-space: normal;
 }
 
 /* ---------- 分页 ---------- */
@@ -1193,24 +1217,27 @@ th.sort-active::after,
 .pager button:disabled { opacity: .45; cursor: not-allowed; }
 
 /* ---------- 搜索表单 ---------- */
-.sf-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 12px;
-  padding: 16px;
-}
-.sf-grid label {
+.sf-vstack {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 14px;
+  padding: 20px;
+}
+.sf-vstack label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   font-size: 13px;
   color: var(--text-dim);
 }
+.sf-vstack .input,
+.sf-vstack .select {
+  width: 100%;
+}
 .sf-btns {
-  grid-column: 1 / -1;
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 10px;
   padding-top: 8px;
 }
 

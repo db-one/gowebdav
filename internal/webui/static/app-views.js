@@ -318,9 +318,9 @@
     var foot = el('div');
     foot.innerHTML =
       '<div class="pv-actions">' +
-      '<button type="button" class="btn" data-f="dl">' + UI.icon('download') + ' 下载</button>' +
-      '<button type="button" class="btn" data-f="copy">' + UI.icon('copy') + ' 复制链接</button>' +
-      '<button type="button" class="btn btn-ghost" data-f="close">关闭</button>' +
+      '<button type="button" class="btn" data-f="dl" style="background:rgb(225,240,255);color:#1d4ed8;border:1px solid #bfdbfe;border-radius:6px;">' + UI.icon('download') + ' 下载</button>' +
+      '<button type="button" class="btn" data-f="copy" style="background:rgb(237,233,254);color:#5b21b6;border:1px solid #c4b5fd;border-radius:6px;">' + UI.icon('copy') + ' 复制链接</button>' +
+      '<button type="button" class="btn" data-f="close" style="background:#fee2e2;color:#dc2626;border:1px solid #fecaca;border-radius:6px;">关闭</button>' +
       '</div>';
     var m = UI.modal({ title: '预览：' + entry.name, body: body, foot: foot, wide: true });
     foot.addEventListener('click', function (e) {
@@ -329,9 +329,7 @@
       if (b.dataset.f === 'dl') downloadPaths([entry.path]);
       if (b.dataset.f === 'copy') {
         var rawUrl = UI.apiUrl('/api/raw', { path: entry.path, inline: 1 });
-        navigator.clipboard.writeText(rawUrl).then(function () {
-          UI.toast('链接已复制', 'success');
-        }).catch(function () { UI.toast('复制失败，请手动复制', 'warn'); });
+        copyText(rawUrl);
       }
       if (b.dataset.f === 'close') m.close();
     });
@@ -356,6 +354,35 @@
       body.innerHTML = metaTable(entry) +
         '<div class="pv-spacer"></div>';
     }
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        UI.toast('链接已复制', 'success');
+      }).catch(function () {
+        fallbackCopy(text);
+      });
+    } else {
+      fallbackCopy(text);
+    }
+  }
+
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'absolute';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      UI.toast('链接已复制', 'success');
+    } catch (err) {
+      UI.toast('复制失败，请手动复制', 'warn');
+    }
+    document.body.removeChild(ta);
   }
 
   /* ================= 编辑弹窗（Ctrl+S / 409 冲突处理） ================= */
@@ -470,7 +497,6 @@
     }
 
     wrap.addEventListener('click', fvClick);
-    wrap.addEventListener('dblclick', fvDblclick);
     wrap.addEventListener('contextmenu', fvContext);
     UI.el('tb-sort').addEventListener('change', function (e) { S.sortKey = e.target.value; fvRender(); });
     fvLoad();
@@ -630,6 +656,19 @@
     fvPaint();
   }
 
+  // 双击检测（基于点击间隔，对触摸设备更可靠）
+  var lastClick = { time: 0, path: '' };
+  function fvDblclick(e) {
+    var row = e.target.closest('tr[data-i],.tile[data-i]');
+    if (!row) return;
+    var ent = S.entries[Number(row.dataset.i)];
+    if (!ent) return;
+    if (ent.isDir) UI.navigate(filesHash(ent.path));
+    else openPreview(ent);
+  }
+
+  // 单击处理：兼顾选择与基于时间的双击检测（Edge 设备仿真模式下 dblclick 可能不触发）
+  var dblclickDelay = 300;
   function fvClick(e) {
     var th = e.target.closest('.th-sort');
     if (th) { // 表头排序
@@ -638,9 +677,21 @@
       fvRender(); return;
     }
     var actEl = e.target.closest('[data-act]');
-    if (!actEl) { // 行/块空白处单击 = 选择
+    if (!actEl) { // 行/块空白处单击 = 选择 或 双击进入
       var row0 = e.target.closest('tr[data-i],.tile[data-i]');
-      if (row0) fvPick(Number(row0.dataset.i), e);
+      if (row0) {
+        var idx = Number(row0.dataset.i);
+        var ent = S.entries[idx];
+        var now = Date.now();
+        if (ent && ent.isDir && lastClick.path === ent.path && now - lastClick.time < dblclickDelay) {
+          // 短时间内同一目录第二次点击，视为双击进入
+          lastClick = { time: 0, path: '' };
+          UI.navigate(filesHash(ent.path));
+          return;
+        }
+        lastClick = { time: now, path: ent ? ent.path : '' };
+        fvPick(idx, e);
+      }
       return;
     }
     var act = actEl.dataset.act, i = Number(actEl.dataset.i), ent = S.entries[i];
@@ -680,15 +731,6 @@
       case 'bcp': return doMoveCopy(selArr().slice(), 'copy');
       case 'bdel': return doDelete(selArr().slice());
     }
-  }
-
-  function fvDblclick(e) {
-    var row = e.target.closest('tr[data-i],.tile[data-i]');
-    if (!row || e.target.closest('[data-act]')) return;
-    var ent = S.entries[Number(row.dataset.i)];
-    if (!ent) return;
-    if (ent.isDir) UI.navigate(filesHash(ent.path));
-    else openPreview(ent);
   }
 
   function fvContext(e) {
@@ -770,7 +812,7 @@
 
     var st = { total: 0, offset: 0, limit: 200, searched: false };
     setRoot(
-      '<div class="card search-form"><div class="sf-grid">' +
+      '<div class="card search-form"><div class="sf-vstack">' +
       '<label>关键字<input class="input" id="s-q" placeholder="支持 * ? 通配，留空匹配全部"></label>' +
       '<label>起始目录<input class="input" id="s-path" value="' + esc(UI.currentPath || '/') + '"></label>' +
       '<label>类型<select class="select" id="s-type"><option value="all">全部</option><option value="file">仅文件</option><option value="dir">仅目录</option></select></label>' +
