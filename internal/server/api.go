@@ -142,6 +142,8 @@ func (s *Server) serveAPI(w *statusWriter, r *http.Request, urlPath string) {
 		h = rule{[]string{http.MethodGet}, s.handleThumb}
 	case "/api/text":
 		h = rule{[]string{http.MethodGet, http.MethodPut}, s.handleText}
+	case "/api/share":
+		h = rule{[]string{http.MethodPost}, s.handleShare}
 	case "/api/search":
 		h = rule{[]string{http.MethodGet}, s.handleSearch}
 	case "/api/trash":
@@ -216,4 +218,38 @@ func (s *Server) entryForPath(logical string) (FileEntry, error) {
 		return FileEntry{}, err
 	}
 	return s.entryFromInfo(path.Base(logical), logical, fi, true), nil
+}
+
+// handleShare POST /api/share {"path": "/dir/file.txt"} -> {"token": "..."}
+func (s *Server) handleShare(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Path string `json:"path"`
+	}
+	if err := decodeJSON(r, &body); err != nil {
+		s.writeErr(w, http.StatusBadRequest, "bad_request", "请求体必须是 JSON")
+		return
+	}
+	if body.Path == "" || body.Path == "/" {
+		s.writeErr(w, http.StatusBadRequest, "bad_request", "非法路径")
+		return
+	}
+	clean, err := storage.Clean(body.Path)
+	if err != nil {
+		s.writeErr(w, http.StatusBadRequest, "bad_request", "非法路径")
+		return
+	}
+	if _, err := s.store.Stat(clean); err != nil {
+		s.writeErr(w, http.StatusNotFound, "not_found", "文件不存在")
+		return
+	}
+	tok, err := s.sessions.IssueShareToken(clean)
+	if err != nil {
+		s.writeErr(w, http.StatusInternalServerError, "internal", "签发令牌失败")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"token": tok,
+		"url":   s.cfg.BasePath + "/#/share/" + tok,
+		"ttl":   int64(s.cfg.ShareTTL.Seconds()),
+	})
 }

@@ -328,15 +328,21 @@
       if (!b) return;
       if (b.dataset.f === 'dl') downloadPaths([entry.path]);
       if (b.dataset.f === 'copy') {
-        var rawUrl = UI.apiUrl('/api/raw', { path: entry.path, inline: 1 });
-        copyText(rawUrl);
+        // 调用 /api/share 签发令牌，复制免登录分享链接
+        UI.api(UI.apiUrl('/api/share'), { method: 'POST', body: JSON.stringify({ path: entry.path }) }).then(function (d) {
+          if (d && d.url) {
+            copyText(d.url);
+          } else {
+            UI.toast('签发分享链接失败', 'warn');
+          }
+        }).catch(function (err) { UI.toast(err.message, 'error'); });
       }
       if (b.dataset.f === 'close') m.close();
     });
 
-    var rawUrl = UI.apiUrl('/api/raw', { path: entry.path, inline: 1 });
+    var shareUrl = location.origin + entry.path;
     if (entry.isImage) {
-      body.innerHTML = '<div class="pv-img-wrap"><img class="pv-img" loading="lazy" alt="" src="' + esc(rawUrl) + '"></div>';
+      body.innerHTML = '<div class="pv-img-wrap"><img class="pv-img" loading="lazy" alt="" src="' + esc(shareUrl) + '"></div>';
     } else if (entry.isText && entry.canPreview) {
       body.innerHTML = skeleton(3);
       UI.api(UI.apiUrl('/api/text', { path: entry.path })).then(function (d) {
@@ -351,8 +357,7 @@
       }).catch(function (err) { body.innerHTML = metaTable(entry); UI.toast(err.message, 'error'); });
     } else {
       // 不能预览的文件：只显示元数据表格，底部留白，按钮已放在 footer
-      body.innerHTML = metaTable(entry) +
-        '<div class="pv-spacer"></div>';
+      body.innerHTML = metaTable(entry);
     }
   }
 

@@ -35,9 +35,18 @@ type Manager struct {
 	password   string
 	user       string
 	ttl        time.Duration
+	shareTTL   time.Duration // 分享链接有效期
 
 	mu       sync.Mutex
 	sessions map[string]time.Time
+
+	shareMu     sync.Mutex
+	shareTokens map[string]shareToken // token -> {path, expireAt}
+}
+
+type shareToken struct {
+	path     string
+	expireAt time.Time
 }
 
 // New 创建会话管理器。
@@ -48,7 +57,9 @@ func New(cfg *config.Config) *Manager {
 		password:   cfg.Password,
 		user:       cfg.User,
 		ttl:        cfg.SessionTTL,
+		shareTTL:   cfg.ShareTTL,
 		sessions:   make(map[string]time.Time),
+		shareTokens: make(map[string]shareToken),
 	}
 }
 
@@ -132,6 +143,36 @@ func (m *Manager) Validate(tok string) bool {
 		return false
 	}
 	return true
+}
+
+// IssueShareToken 签发一个分享下载令牌，令牌对应文件路径，有效期为 shareTTL。
+func (m *Manager) IssueShareToken(path string) (string, error) {
+	tok, err := randomToken()
+	if err != nil {
+		return "", err
+	}
+	m.shareMu.Lock()
+	m.shareTokens[tok] = shareToken{path: path, expireAt: time.Now().Add(m.shareTTL)}
+	m.shareMu.Unlock()
+	return tok, nil
+}
+
+// ValidateShare 校验分享令牌，返回对应文件路径；过期或不存在返回 ""。
+func (m *Manager) ValidateShare(tok string) string {
+	if tok == "" {
+		return ""
+	}
+	m.shareMu.Lock()
+	defer m.shareMu.Unlock()
+	t, ok := m.shareTokens[tok]
+	if !ok {
+		return ""
+	}
+	if time.Now().After(t.expireAt) {
+		delete(m.shareTokens, tok)
+		return ""
+	}
+	return t.path
 }
 
 // Logout 注销 token（幂等）。

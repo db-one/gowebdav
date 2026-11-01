@@ -313,8 +313,15 @@ func (s *Server) serveUI(w http.ResponseWriter, r *http.Request, urlPath string)
 		return
 	}
 
-	// 直链文件：需已登录（或无认证）
+	// 直链文件：需已登录（或无认证），或持有有效分享令牌
 	if !s.authorizeWeb(r) {
+		// 分享令牌免登录下载
+		if tok := r.URL.Query().Get("share"); tok != "" {
+			if path := s.sessions.ValidateShare(tok); path == clean {
+				s.serveRawFile(w, r, abs, clean, true)
+				return
+			}
+		}
 		http.Redirect(w, r, s.cfg.BasePath+"/", http.StatusFound)
 		return
 	}

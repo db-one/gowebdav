@@ -67,6 +67,9 @@ type Config struct {
 	WriteTimeout time.Duration
 	ConfigFile   string
 
+	// 分享下载令牌
+	ShareTTL time.Duration // 分享链接有效期，默认 1 小时
+
 	// DeprecatedHTTPS 为 true 时表示用户传入了旧版 HTTPS 参数。
 	DeprecatedHTTPS bool
 
@@ -260,6 +263,7 @@ func (c *Config) setDefaults() {
 		LogFormat:     "text",
 		LogRing:       5000,
 		MaxUploadSize: 0,
+		ShareTTL:      time.Hour, // 分享链接默认 1 小时有效
 		uiSwitch:      "auto",
 		trashSwitch:   "on",
 		thumbSwitch:   "on",
@@ -383,6 +387,7 @@ func (c *Config) applyEnv() {
 	envInt("GOWEBDAV_SEARCH_LIMIT", func(n int64) { c.SearchLimit = int(n) })
 	envInt("GOWEBDAV_LOG_RING", func(n int64) { c.LogRing = int(n) })
 	envInt("GOWEBDAV_WRITE_TIMEOUT_SECONDS", func(n int64) { c.WriteTimeout = time.Duration(n) * time.Second })
+	envInt("GOWEBDAV_SHARE_HOURS", func(n int64) { c.ShareTTL = time.Duration(n) * time.Hour })
 }
 
 // normalize 归一化并校验。
