@@ -317,9 +317,11 @@
     var body = el('div', 'pv-body');
     var foot = el('div');
     foot.innerHTML =
-      '<button type="button" class="btn btn-primary" data-f="dl">' + UI.icon('download') + ' 下载</button>' +
+      '<div class="pv-actions">' +
+      '<button type="button" class="btn" data-f="dl">' + UI.icon('download') + ' 下载</button>' +
       '<button type="button" class="btn" data-f="copy">' + UI.icon('copy') + ' 复制链接</button>' +
-      '<button type="button" class="btn" data-f="close">关闭</button>';
+      '<button type="button" class="btn btn-ghost" data-f="close">关闭</button>' +
+      '</div>';
     var m = UI.modal({ title: '预览：' + entry.name, body: body, foot: foot, wide: true });
     foot.addEventListener('click', function (e) {
       var b = e.target.closest('[data-f]');
@@ -350,13 +352,9 @@
         body.appendChild(pre);
       }).catch(function (err) { body.innerHTML = metaTable(entry); UI.toast(err.message, 'error'); });
     } else {
-      // 不能预览的文件：显示元数据 + 链接/下载按钮（已放在 footer）
+      // 不能预览的文件：只显示元数据表格，底部留白，按钮已放在 footer
       body.innerHTML = metaTable(entry) +
-        '<div class="card pv-fallback" style="margin-top:12px;padding:16px;text-align:center;background:var(--bg-soft);border-radius:var(--radius)">' +
-        '<p class="dim" style="margin-bottom:14px">该类型不支持内联预览</p>' +
-        '<div class="spacer"></div>' +
-        '<p class="dim" style="font-size:12px;word-break:break-all">' + esc(rawUrl) + '</p>' +
-        '</div>';
+        '<div class="pv-spacer"></div>';
     }
   }
 
@@ -1217,7 +1215,7 @@
         statItem('只读模式', r.readonly ? '开启' : '关闭') +
         statItem('根目录', r.root || '—') +
         '</div>';
-      h += '<div class="card"><h3>最近变更</h3>';
+      h += '<div class="card"><h3 class="about-h3">最近变更</h3>';
       if (r.recent && r.recent.length) {
         h += '<table class="table recent-table"><tbody>' +
           r.recent.slice(0, 10).map(function (e) {
@@ -1229,7 +1227,7 @@
         h += '<div class="empty-state" style="padding:24px;text-align:center"><p class="dim">暂无最近操作记录</p></div>';
       }
       h += '</div>';
-      h += '<div class="card"><h3>如何连接</h3>' +
+      h += '<div class="card"><h3 class="about-h3">如何连接</h3>' +
         '<p>本服务与管理界面共用同一端口，WebDAV 地址：</p>' +
         '<div class="dav-url"><code id="ab-url">' + esc(url) + '</code>' +
         '<button type="button" class="btn btn-sm" id="ab-copy">' + UI.icon('copy') + ' 复制地址</button></div>' +
@@ -1240,7 +1238,9 @@
         '<tr><td>其它客户端</td><td>RaiDrive / Cyberduck / WinSCP 等：协议 WebDAV，端口与地址栏一致，用户名任意、密码同后台登录密码</td></tr>' +
         '</tbody></table>' +
         '<p class="dim">提示：服务与后台管理共用一个端口；只读模式下客户端无法写入。</p>' +
+        '<div class="about-logout">' +
         '<button type="button" class="btn btn-danger" id="ab-logout">' + UI.icon('logout') + ' 退出登录</button>' +
+        '</div>' +
         '</div>';
       return h;
     }
