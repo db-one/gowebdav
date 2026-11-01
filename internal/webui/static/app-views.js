@@ -677,16 +677,17 @@
       fvRender(); return;
     }
     var actEl = e.target.closest('[data-act]');
-    if (!actEl) { // 行/块空白处单击 = 选择 或 双击进入
+    if (!actEl) { // 行/块空白处单击 = 选择 或 双击进入/预览
       var row0 = e.target.closest('tr[data-i],.tile[data-i]');
       if (row0) {
         var idx = Number(row0.dataset.i);
         var ent = S.entries[idx];
         var now = Date.now();
-        if (ent && ent.isDir && lastClick.path === ent.path && now - lastClick.time < dblclickDelay) {
-          // 短时间内同一目录第二次点击，视为双击进入
+        if (ent && now - lastClick.time < dblclickDelay && lastClick.path === ent.path) {
+          // 短时间内同一条目第二次点击，视为双击
           lastClick = { time: 0, path: '' };
-          UI.navigate(filesHash(ent.path));
+          if (ent.isDir) UI.navigate(filesHash(ent.path));
+          else openPreview(ent);
           return;
         }
         lastClick = { time: now, path: ent ? ent.path : '' };

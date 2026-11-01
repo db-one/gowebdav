@@ -1173,7 +1173,7 @@ th.sort-active::after,
 /* 关于页面卡片左侧留白，与系统信息卡片（stat-item）保持一致 */
 #ab-root .card {
   padding: 24px;
-  margin-left: 16px;
+  margin-left: 20px;
 }
 
 /* 长链接/命令行换行，避免移动端溢出 */
