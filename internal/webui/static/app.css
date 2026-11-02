@@ -589,7 +589,20 @@ p { margin: 0; }
   border: 1px solid var(--border);
   border-radius: var(--radius);
   font-size: 13px;
+  table-layout: fixed;
 }
+
+/* 固定各列宽度，防止因内容长短导致列错位 */
+.table th:nth-child(1),
+.table td:nth-child(1) { width: 40px; }        /* 复选框 */
+.table th:nth-child(2),
+.table td:nth-child(2) { width: auto; }         /* 名称（自适应剩余空间） */
+.table th:nth-child(3),
+.table td:nth-child(3) { width: 80px; }         /* 大小 */
+.table th:nth-child(4),
+.table td:nth-child(4) { width: 140px; }        /* 修改时间 */
+.table th:nth-child(5),
+.table td:nth-child(5) { width: 120px; }        /* 操作 */
 /* 不用 overflow:hidden，否则会破坏 th 的 sticky 定位；改为只圆角化角落单元格 */
 .table th:first-child { border-top-left-radius: calc(var(--radius) - 1px); }
 .table th:last-child { border-top-right-radius: calc(var(--radius) - 1px); }
@@ -1182,6 +1195,14 @@ th.sort-active::after,
   word-break: break-all;
   overflow-wrap: break-word;
   white-space: pre-wrap;
+  display: inline-block;
+  margin-bottom: 8px;
+}
+.dav-url {
+  margin-bottom: 8px;
+}
+.table.howto {
+  margin-top: 12px;
 }
 .table.howto td {
   word-break: break-all;
@@ -1189,7 +1210,18 @@ th.sort-active::after,
   white-space: normal;
 }
 
-/* ---------- 分页 ---------- */
+/* 表格移动端横向滚动，防止长路径超出边框 */
+@media (max-width: 859px) {
+  .card > table.table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .card > table.table thead th,
+  .card > table.table tbody td {
+    white-space: nowrap;
+  }
+}
 .pager {
   display: flex;
   align-items: center;

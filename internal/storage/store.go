@@ -257,7 +257,7 @@ func (s *Store) MoveTo(sources []string, destDir string, overwrite bool, onMoved
 			failed = append(failed, Failure{Path: src, Error: "不能移动根目录"})
 			continue
 		}
-		if isUnder(sc, dest) || sc == dest {
+		if isUnder(dest, sc) || sc == dest {
 			failed = append(failed, Failure{Path: src, Error: "不能移动到自身或其子目录"})
 			continue
 		}
@@ -505,7 +505,7 @@ func isUnder(child, parent string) bool {
 		return true
 	}
 	if parent == "/" {
-		return strings.HasPrefix(child, "/")
+		return false // 根目录不是任何路径的「子目录」，移动到根目录应始终允许
 	}
 	return strings.HasPrefix(child, parent+"/")
 }
