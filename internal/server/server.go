@@ -230,7 +230,7 @@ func (s *Server) serveDAV(w http.ResponseWriter, r *http.Request) {
 	}
 	// 认证（会话 Cookie 或 Basic）
 	if !s.authorizeDAV(r) {
-		w.Header().Set("WWW-Authenticate", `Basic realm="goWebDav"`)
+		w.Header().Set("WWW-Authenticate", `Basic realm="GoWebDav"`)
 		s.writeErr(w, http.StatusUnauthorized, "unauthorized", "需要认证")
 		return
 	}
@@ -388,7 +388,7 @@ func (s *Server) serveUIDisabled(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusForbidden)
 	_, _ = io.WriteString(w, `<!doctype html><html lang="zh-CN"><meta charset="utf-8">
-<title>goWebDav</title><body style="font-family:sans-serif;max-width:32em;margin:4em auto;padding:0 1em">
+<title>GoWebDav</title><body style="font-family:sans-serif;max-width:32em;margin:4em auto;padding:0 1em">
 <h1>管理界面已禁用</h1><p>本服务当前以 <code>-ui off</code> 运行，仅提供 WebDAV 协议访问。</p>
 <p>WebDAV 客户端地址与本页相同。</p></body></html>`)
 }

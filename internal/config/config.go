@@ -117,7 +117,7 @@ type fileConfig struct {
 
 // Parse 解析命令行、配置文件与环境变量。
 func Parse(args []string) (*Config, error) {
-	fs := flag.NewFlagSet("goWebDav", flag.ContinueOnError)
+	fs := flag.NewFlagSet("GoWebDav", flag.ContinueOnError)
 	fs.Usage = func() { printUsage(fs.Output()) }
 
 	var (
@@ -482,9 +482,9 @@ func (c *Config) AuthEnabled() bool {
 func (c *Config) HasBcrypt() bool { return c.PasswordBcrypt != "" }
 
 func printUsage(w io.Writer) {
-	fmt.Fprint(w, `goWebDav 2.0 —— 带 Web 管理界面的 WebDAV 服务器
+	fmt.Fprint(w, `GoWebDav 2.0 —— 带 Web 管理界面的 WebDAV 服务器
 
-用法: goWebDav [参数]
+用法: GoWebDav [参数]
 
 必填:
   -dir string           WebDAV 根目录（绝对路径）
@@ -537,8 +537,8 @@ func printUsage(w io.Writer) {
   GOWEBDAV_WRITE_TIMEOUT_SECONDS ...
 
 示例:
-  goWebDav -dir /data -http :80 -user admin -password secret
-  goWebDav -config /etc/gowebdav/config.json
+  GoWebDav -dir /data -http :80 -user admin -password secret
+  GoWebDav -config /etc/gowebdav/config.json
 
 Web 管理界面: 用浏览器直接访问本服务地址（与 WebDAV 同一端口，自动区分）
 `)

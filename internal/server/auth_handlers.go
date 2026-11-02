@@ -25,7 +25,7 @@ func (s *Server) handleSession(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{
 			"authed":             true,
 			"version":            config.Version,
-			"name":               "goWebDav",
+			"name":               "GoWebDav",
 			"readonly":           s.cfg.ReadOnly,
 			"trashEnabled":       s.trash != nil,
 			"trashRetentionDays": int(s.cfg.TrashKeepFor.Hours() / 24),
@@ -40,7 +40,7 @@ func (s *Server) handleSession(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"authed":  false,
 		"version": config.Version,
-		"name":    "goWebDav",
+		"name":    "GoWebDav",
 		"lang":    "zh",
 	})
 }

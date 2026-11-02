@@ -1,7 +1,7 @@
-// goWebDav 2.0 —— 带 Web 管理界面的 WebDAV 服务器。
+// GoWebDav 2.0 —— 带 Web 管理界面的 WebDAV 服务器。
 //
 // 单一静态二进制：WebDAV 服务、Web 文件管理、回收站、日志、搜索均内嵌其中。
-// 兼容原版 hetykai/goWebDav 的命令行参数，可直接替换旧镜像。
+// 兼容原版 hetykai/GoWebDav 的命令行参数，可直接替换旧镜像。
 package main
 
 import (
@@ -27,7 +27,7 @@ func main() {
 	cfg, err := config.Parse(os.Args[1:])
 	if err != nil {
 		if errors.Is(err, config.ErrPrintVersion) {
-			fmt.Printf("goWebDav %s\n", config.Version)
+			fmt.Printf("GoWebDav %s\n", config.Version)
 			return
 		}
 		fmt.Fprintf(os.Stderr, "参数错误: %v\n", err)
@@ -102,7 +102,7 @@ func main() {
 	// 用实际绑定地址而非配置字符串，避免 -http 127.0.0.1:18080 时提示 0.0.0.0。
 	bound := ln.Addr().String()
 	url := listenURL(bound, base)
-	logger.Infof("goWebDav %s 启动", config.Version)
+	logger.Infof("GoWebDav %s 启动", config.Version)
 	logger.Infof("  根目录 : %s", cfg.Root)
 	logger.Infof("  监听   : %s", url)
 	logger.Infof("  管理界面: %s", map[bool]string{true: "已启用，浏览器打开 " + url + "/", false: "已禁用"}[cfg.UIEnabled])

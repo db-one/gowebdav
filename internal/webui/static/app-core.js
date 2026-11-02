@@ -1,4 +1,4 @@
-/* app-core.js — goWebDav 管理界面核心库（window.UI）
+/* app-core.js — GoWebDav 管理界面核心库（window.UI）
  * 契约见 docs/UI_JS_API.md 与 docs/UI_CONTRACT.md。
  * 纯 ES2020 浏览器脚本，无模块、无框架、无外部依赖。
  * 除 window.UI 与 DOMContentLoaded 上的 UI.boot() 外无全局副作用。
@@ -143,7 +143,7 @@
   // 依据 FileEntry 选择 symbol 名；isPdf 无专用 symbol，回退为 file
   function fileIcon(entry) {
     if (!entry) return 'file';
-    if (entry.isDir) return entry.childCount > 0 ? 'folder' : 'folder-empty';
+    if (entry.isDir) return 'folder';
     if (entry.isImage) return 'image';
     if (entry.isPdf) return 'file';
     if (entry.isText) return 'edit';
@@ -805,9 +805,12 @@
     } else {
       document.documentElement.setAttribute('data-theme', saved);
     }
-    // 同步更新主题按钮标题（如有）
+    // 同步更新主题按钮的 data-theme 属性（用于图标区分）和标题
     var t = el('btn-theme');
-    if (t) t.title = saved === 'auto' ? '自动（跟随系统）' : (saved === 'dark' ? '深色模式' : '浅色模式');
+    if (t) {
+      t.setAttribute('data-theme', saved);
+      t.title = saved === 'auto' ? '自动（跟随系统）' : (saved === 'dark' ? '深色模式' : '浅色模式');
+    }
   }
   function toggleTheme() {
     var cur = currentTheme();
