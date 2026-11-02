@@ -328,10 +328,13 @@
       if (!b) return;
       if (b.dataset.f === 'dl') downloadPaths([entry.path]);
       if (b.dataset.f === 'copy') {
-        // 调用 /api/share 签发令牌，复制免登录分享链接
+        // 调用 /api/share 签发令牌，复制完整免登录分享链接
         UI.api(UI.apiUrl('/api/share'), { method: 'POST', body: JSON.stringify({ path: entry.path }) }).then(function (d) {
-          if (d && d.url) {
-            copyText(d.url);
+          if (d && d.token) {
+            // 完整 URL：协议 + 域名 + 文件路径 + ?share=TOKEN，可直接在浏览器打开下载
+            var origin = location.protocol + '//' + location.host;
+            var shareUrl = origin + entry.path + '?share=' + d.token;
+            copyText(shareUrl);
           } else {
             UI.toast('签发分享链接失败', 'warn');
           }

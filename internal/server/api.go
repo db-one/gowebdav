@@ -249,7 +249,6 @@ func (s *Server) handleShare(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"token": tok,
-		"url":   s.cfg.BasePath + "/#/share/" + tok,
 		"ttl":   int64(s.cfg.ShareTTL.Seconds()),
 	})
 }
