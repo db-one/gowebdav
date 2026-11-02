@@ -1023,7 +1023,7 @@
           '</div></td></tr>';
       }).join('');
       var table = items.length
-        ? '<div class="card"><table class="table"><thead><tr>' +
+        ? '<div class="card"><table class="table trash-table"><thead><tr>' +
           '<th class="col-chk"></th><th>名称</th><th>原路径</th><th>大小</th><th>删除时间</th><th>剩余保留期</th><th>操作</th>' +
           '</tr></thead><tbody>' + rows + '</tbody></table></div>'
         : '<div class="card">' + emptyState('回收站是空的', '删除的文件会出现在这里，保留 ' + ((UI.session && UI.session.trashRetentionDays) || 30) + ' 天') + '</div>';
@@ -1288,7 +1288,7 @@
         '<tr><td>Linux (davfs2)</td><td><code>mount -t davfs ' + esc(url) + ' /mnt/dav</code>，凭据写入 /etc/davfs2/secrets</td></tr>' +
         '<tr><td>其它客户端</td><td>RaiDrive / Cyberduck / WinSCP 等：协议 WebDAV，端口与地址栏一致，用户名任意、密码同后台登录密码</td></tr>' +
         '</tbody></table>' +
-        '<p class="dim">提示：服务与后台管理共用一个端口；只读模式下客户端无法写入。</p>' +
+        '<p class="dim about-tip">提示：服务与后台管理共用一个端口；只读模式下客户端无法写入。</p>' +
         '<div class="about-logout">' +
         '<button type="button" class="btn btn-danger" id="ab-logout">' + UI.icon('logout') + ' 退出登录</button>' +
         '</div>' +

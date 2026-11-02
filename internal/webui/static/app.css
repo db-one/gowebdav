@@ -309,6 +309,7 @@ p { margin: 0; }
 .select {
   appearance: none;
   -webkit-appearance: none;
+  -moz-appearance: none;
   padding-right: 28px;
   background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235d6b7c' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
@@ -324,7 +325,7 @@ p { margin: 0; }
   flex: none;
   cursor: pointer;
   accent-color: var(--accent);
-  vertical-align: -2px;
+  vertical-align: -1px;
 }
 .checkbox:disabled { cursor: not-allowed; opacity: .5; }
 
@@ -1237,10 +1238,36 @@ th.sort-active::after,
 .table.recent-table {
   table-layout: fixed;
 }
-.table.recent-table td:nth-child(1) { width: auto; }   /* 文件名列宽 */
+.table.recent-table td:nth-child(1) { width: 200px; }   /* 文件名列加宽，避免换行 */
 .table.recent-table td:nth-child(2) { width: 220px; }  /* 路径列 */
 .table.recent-table td:nth-child(3) { width: 70px; }   /* 操作列 */
 .table.recent-table td:nth-child(4) { width: 130px; }  /* 时间列 */
+
+/* 回收站表格列宽：名称窄，原路径宽 */
+.table.trash-table {
+  table-layout: fixed;
+}
+.table.trash-table td:nth-child(1) { width: 40px; }   /* 复选框 */
+.table.trash-table td:nth-child(2) { width: 150px; }  /* 名称（原来留太宽，砍一半） */
+.table.trash-table td:nth-child(3) { width: 260px; }  /* 原路径（原来太窄，显示不全） */
+.table.trash-table td:nth-child(4) { width: 80px; }   /* 大小 */
+.table.trash-table td:nth-child(5) { width: 140px; }  /* 删除时间 */
+.table.trash-table td:nth-child(6) { width: 110px; }  /* 剩余保留期 */
+.table.trash-table td:nth-child(7) { width: 100px; }  /* 操作 */
+
+/* 如何连接表格：客户端列加宽，避免 Windows / Linux (davfs2) 显示不全 */
+.table.howto td:nth-child(1) { width: 130px; }   /* 客户端列 */
+.table.howto td:nth-child(2) { width: auto; }    /* 说明列 */
+
+/* 关于页提示行与上方表格拉开距离 */
+.about-tip {
+  margin-top: 14px;
+}
+
+/* 关于页标题上移，避免和上方卡片留白过大导致“靠下” */
+#ab-root .about-h3 {
+  margin-top: 12px;
+}
 
 /* 表格移动端横向滚动，防止长路径超出边框 */
 @media (max-width: 859px) {
@@ -1471,7 +1498,6 @@ th.sort-active::after,
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 10px;
 }
 .logs-filter-label {
   min-width: 70px;
@@ -1482,4 +1508,5 @@ th.sort-active::after,
 .logs-filter-row .input {
   flex: 1;
   min-width: 0;
+  height: 34px;
 }
