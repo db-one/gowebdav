@@ -13,13 +13,17 @@ import (
 
 // Entry 是目录列举/搜索的基本单元。
 type Entry struct {
-	Name string      // 文件名（不含路径）
-	Path string      // 逻辑路径（/ 开头）
-	Info os.FileInfo // 底层元数据
+	Name       string      // 文件名（不含路径）
+	Path       string      // 逻辑路径（/ 开头）
+	Info       os.FileInfo // 底层元数据
+	ChildCount int         // 子项数量（仅目录有效，0 表示空目录）
 }
 
 // IsDir 是否为目录。
 func (e Entry) IsDir() bool { return e.Info.IsDir() }
+
+// HasChildren 是否有子项（仅目录）。
+func (e Entry) HasChildren() bool { return e.ChildCount > 0 }
 
 // Mkdir 创建单级目录。
 func (s *Store) Mkdir(logical string) (string, error) {
@@ -137,11 +141,19 @@ func (s *Store) List(logical string, trashRel string) ([]Entry, error) {
 		if err != nil {
 			continue // 中途被删等竞态
 		}
-		out = append(out, Entry{
+		entry := Entry{
 			Name: name,
 			Path: path.Join(clean, name),
 			Info: fi,
-		})
+		}
+		// 目录统计子项数量（空目录显示不同图标）
+		if fi.IsDir() {
+			childAbs := path.Join(abs, name)
+			if children, err := os.ReadDir(childAbs); err == nil {
+				entry.ChildCount = len(children)
+			}
+		}
+		out = append(out, entry)
 	}
 	SortEntries(out)
 	return out, nil

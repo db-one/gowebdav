@@ -135,13 +135,15 @@
   function icon(name, cls) {
     var id = String(name || 'file');
     var sym = id.indexOf('i-') === 0 ? id : 'i-' + id;
-    return '<svg class="ic' + (cls ? ' ' + esc(cls) : '') + '" aria-hidden="true" focusable="false"><use href="#' + esc(sym) + '"></use></svg>';
+    var c = cls || '';
+    if (id === 'folder-empty') c = (c ? c + ' ' : '') + 'folder-empty';
+    return '<svg class="ic' + (c ? ' ' + esc(c) : '') + '" aria-hidden="true" focusable="false"><use href="#' + esc(sym) + '"></use></svg>';
   }
 
   // 依据 FileEntry 选择 symbol 名；isPdf 无专用 symbol，回退为 file
   function fileIcon(entry) {
     if (!entry) return 'file';
-    if (entry.isDir) return 'folder';
+    if (entry.isDir) return entry.childCount > 0 ? 'folder' : 'folder-empty';
     if (entry.isImage) return 'image';
     if (entry.isPdf) return 'file';
     if (entry.isText) return 'edit';
@@ -792,16 +794,26 @@
   // ---------- 主题 / 壳层接线 ----------
   function currentTheme() {
     var saved = lsGet('gwd-theme');
-    if (saved === 'light' || saved === 'dark') return saved;
-    return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    // 'auto' | 'light' | 'dark'，默认 auto 跟随系统
+    if (saved === 'light' || saved === 'dark' || saved === 'auto') return saved;
+    return 'auto';
   }
   function applyTheme() {
-    var saved = lsGet('gwd-theme');
-    if (saved === 'light' || saved === 'dark') document.documentElement.setAttribute('data-theme', saved);
-    else document.documentElement.removeAttribute('data-theme'); // 无值跟随系统
+    var saved = currentTheme();
+    if (saved === 'auto') {
+      document.documentElement.removeAttribute('data-theme'); // 跟随系统
+    } else {
+      document.documentElement.setAttribute('data-theme', saved);
+    }
+    // 同步更新主题按钮标题（如有）
+    var t = el('btn-theme');
+    if (t) t.title = saved === 'auto' ? '自动（跟随系统）' : (saved === 'dark' ? '深色模式' : '浅色模式');
   }
   function toggleTheme() {
-    lsSet('gwd-theme', currentTheme() === 'dark' ? 'light' : 'dark');
+    var cur = currentTheme();
+    if (cur === 'light') lsSet('gwd-theme', 'dark');
+    else if (cur === 'dark') lsSet('gwd-theme', 'auto');
+    else lsSet('gwd-theme', 'light');
     applyTheme();
   }
 

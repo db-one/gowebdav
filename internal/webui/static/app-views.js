@@ -1095,10 +1095,10 @@
 
     setRoot(
       '<div class="card logs-filter"><div class="toolbar">' +
-      '<label>级别<select class="select" id="lg-level">' +
+      '<div class="logs-filter-row"><div class="logs-filter-label">级别</div><select class="select" id="lg-level">' +
       ['<option value="">全部</option>', '<option value="debug">debug</option>', '<option value="info">info</option>',
-        '<option value="warn">warn</option>', '<option value="error">error</option>'].join('') + '</select></label>' +
-      '<input class="input" id="lg-q" placeholder="关键字（路径 / 消息 / IP）">' +
+        '<option value="warn">warn</option>', '<option value="error">error</option>'].join('') + '</select></div>' +
+      '<div class="logs-filter-row"><div class="logs-filter-label">关键字</div><input class="input" id="lg-q" placeholder="路径 / 消息 / IP"></div>' +
       '<button type="button" class="btn btn-sm" id="lg-refresh">' + UI.icon('refresh') + ' 刷新</button>' +
       '<label class="selall"><input type="checkbox" class="checkbox" id="lg-auto"> 自动刷新</label>' +
       '<div class="spacer"></div>' +

@@ -441,8 +441,8 @@ p { margin: 0; }
 #topbar-title {
   flex: 1;
   min-width: 0;
-  font-size: 14.5px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -589,7 +589,6 @@ p { margin: 0; }
   border: 1px solid var(--border);
   border-radius: var(--radius);
   font-size: 13px;
-  table-layout: fixed;
 }
 
 /* 固定各列宽度，防止因内容长短导致列错位 */
@@ -629,10 +628,11 @@ p { margin: 0; }
   padding: 6px 10px;
   border-bottom: 1px solid var(--border);
   vertical-align: middle;
-  white-space: nowrap;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 420px;
+  max-width: none;
 }
 .table tbody tr:last-child td { border-bottom: none; }
 
@@ -714,6 +714,7 @@ th.sort-active::after,
 }
 .grid .tile-thumb .ic { width: 34px; height: 34px; }
 .grid .tile-thumb .ic.dir { color: var(--accent-2); }
+.grid .tile-thumb .ic.folder-empty { color: var(--text-dim); }
 .grid .tile-name {
   font-size: 12.5px;
   color: var(--text);
@@ -1431,4 +1432,22 @@ th.sort-active::after,
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
   }
+}
+
+/* 日志过滤器布局：级别单独一行 */
+.logs-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.logs-filter-label {
+  min-width: 70px;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+.logs-filter-row .select,
+.logs-filter-row .input {
+  flex: 1;
+  min-width: 0;
 }

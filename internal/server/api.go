@@ -32,6 +32,7 @@ type FileEntry struct {
 	CanEdit    bool   `json:"canEdit"`
 	ETag       string `json:"etag"`
 	ThumbURL   string `json:"thumbUrl,omitempty"`
+	ChildCount int    `json:"childCount,omitempty"` // 目录子项数量（用于区分空/非空目录图标）
 }
 
 // entryFromInfo 构建 FileEntry。thumb=true 时对可缩略图片附上 thumbUrl。
@@ -79,7 +80,11 @@ func (s *Server) thumbURLFor(logical string) string {
 
 // entryOf 把存储条目转换为 API 对象（附缩略图地址）。
 func (s *Server) entryOf(e storage.Entry) FileEntry {
-	return s.entryFromInfo(e.Name, e.Path, e.Info, true)
+	entry := s.entryFromInfo(e.Name, e.Path, e.Info, true)
+	if e.IsDir() {
+		entry.ChildCount = e.ChildCount
+	}
+	return entry
 }
 
 // serveAPI 分发 /api/* 请求。
