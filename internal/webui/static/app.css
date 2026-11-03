@@ -212,6 +212,13 @@ p { margin: 0; }
 .icon-btn .ic { width: 20px; height: 20px; }
 .icon-btn:disabled { opacity: .45; cursor: not-allowed; }
 
+/* 主题按钮：根据 data-theme 显示对应图标 */
+#btn-theme .theme-icon { display: none; }
+#btn-theme[data-theme="light"] .theme-light { display: block; }
+#btn-theme[data-theme="dark"] .theme-dark { display: block; }
+#btn-theme[data-theme="auto"] .theme-auto,
+#btn-theme:not([data-theme]) .theme-auto { display: block; }
+
 /* ---------- 图标尺寸（<svg class="ic"><use href="#i-…"/></svg>） ---------- */
 .ic {
   width: 22px;
