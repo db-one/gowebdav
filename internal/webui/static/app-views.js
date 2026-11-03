@@ -1231,8 +1231,8 @@
       return (d ? d + ' 天 ' : '') + h + ' 小时 ' + m + ' 分';
     }
     function statItem(label, value, extra) {
-      return '<div class="stat-item"><div class="stat-value">' + esc(value) + '</div>' +
-        '<div class="stat-label">' + esc(label) + '</div>' + (extra || '') + '</div>';
+      return '<div class="stat-item"><div class="stat-label">' + esc(label) + '</div>' +
+        '<div class="stat-value">' + esc(value) + '</div>' + (extra || '') + '</div>';
     }
 
     function load() {
