@@ -318,9 +318,9 @@
     var foot = el('div');
     foot.innerHTML =
       '<div class="pv-actions">' +
-      '<button type="button" class="btn" data-f="dl" style="background:rgb(225,240,255);color:#1d4ed8;border:1px solid #bfdbfe;border-radius:6px;">' + UI.icon('download') + ' 下载</button>' +
-      '<button type="button" class="btn" data-f="copy" style="background:rgb(237,233,254);color:#5b21b6;border:1px solid #c4b5fd;border-radius:6px;">' + UI.icon('copy') + ' 复制链接</button>' +
-      '<button type="button" class="btn" data-f="close" style="background:#fee2e2;color:#dc2626;border:1px solid #fecaca;border-radius:6px;">关闭</button>' +
+      '<button type="button" class="btn" data-f="dl" style="background:rgb(191,219,254);color:#1e40af;border:1px solid #93c5fd;border-radius:6px;">' + UI.icon('download') + ' 下载</button>' +
+      '<button type="button" class="btn" data-f="copy" style="background:rgb(165,180,252);color:#4c1d95;border:1px solid #818cf8;border-radius:6px;">' + UI.icon('copy') + ' 复制链接</button>' +
+      '<button type="button" class="btn" data-f="close" style="background:#fecaca;color:#b91c1c;border:1px solid #fca5a5;border-radius:6px;">关闭</button>' +
       '</div>';
     var m = UI.modal({ title: '预览：' + entry.name, body: body, foot: foot, wide: true });
     foot.addEventListener('click', function (e) {
@@ -1018,8 +1018,8 @@
           '<td>' + esc(it.deletedAt ? UI.fmtDate(it.deletedAt) : '—') + '</td>' +
           '<td><span class="badge ' + (rem.danger ? 'badge-warn' : '') + '">' + esc(rem.text) + '</span></td>' +
           '<td><div class="row-actions">' +
-          (ro ? '' : '<button type="button" class="btn btn-sm btn-ghost act" data-act="rst" data-i="' + i + '">还原</button>' +
-            '<button type="button" class="btn btn-sm btn-ghost act" data-act="purge" data-i="' + i + '">彻底删除</button>') +
+          (ro ? '' : '<button type="button" class="btn btn-sm btn-primary" data-act="rst" data-i="' + i + '">还原</button>' +
+            '<button type="button" class="btn btn-sm btn-danger" data-act="purge" data-i="' + i + '">彻底删除</button>') +
           '</div></td></tr>';
       }).join('');
       var table = items.length
