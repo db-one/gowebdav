@@ -1255,16 +1255,12 @@
         statItem('磁盘用量', UI.fmtSize(disk.used || 0) + ' / ' + UI.fmtSize(disk.total || 0),
           '<div class="usage-bar"><div class="fill" style="width:' + pct + '%"></div></div>' +
           '<div class="dim">已用 ' + pct + '% · 剩余 ' + esc(UI.fmtSize(disk.free || 0)) + '</div>') +
-        statItem('文件数', String(r.fileCount == null ? '—' : r.fileCount), scan) +
-        statItem('目录数', String(r.dirCount == null ? '—' : r.dirCount)) +
-        statItem('总大小', r.totalSize == null ? '—' : UI.fmtSize(r.totalSize)) +
-        statItem('回收站', (r.trashCount == null ? '—' : r.trashCount + ' 项'),
+        statItem('文件 · 目录', String(r.fileCount == null ? '—' : r.fileCount) + ' · ' + String(r.dirCount == null ? '—' : r.dirCount), scan) +
+        statItem('总大小 · 回收站', (r.totalSize == null ? '—' : UI.fmtSize(r.totalSize)) + ' · ' + (r.trashCount == null ? '—' : r.trashCount + ' 项'),
           '<div class="dim">' + (r.trashSize ? UI.fmtSize(r.trashSize) : '') + '</div>') +
+        statItem('服务版本 · Go 版本', (r.version || s.version || '—') + ' · ' + (r.goVersion || '—')) +
+        statItem('只读模式 · 根目录', (r.readonly ? '开启' : '关闭') + ' · ' + (r.root || '—')) +
         statItem('运行时长', uptime(r.uptimeSec)) +
-        statItem('Go 版本', r.goVersion || '—') +
-        statItem('服务版本', r.version || s.version || '—') +
-        statItem('只读模式', r.readonly ? '开启' : '关闭') +
-        statItem('根目录', r.root || '—') +
         '</div>';
       h += '<div class="card"><h3 class="about-h3">最近变更</h3>';
       if (r.recent && r.recent.length) {
