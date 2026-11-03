@@ -72,7 +72,7 @@
 | `.toast` `.toast-info` `.toast-error` `.toast-success` `.toast .toast-close` | Toast |
 | `.skeleton` | 加载占位 |
 | `.sort-active` `.sort-asc` `.sort-desc` | 表头排序指示 |
-| `.stat-grid` `.stat-item` `.stat-value` `.stat-label` `.usage-bar` `.usage-bar .fill` | 关于页统计 |
+| `.stat-grid` `.stat-item` `.stat-block` `.stat-value` `.stat-label` `.stat-note` `.usage-bar` `.usage-bar .fill` | 关于页统计（数值在上、标签在下的卡片） |
 | `.pager` | 分页控件 |
 | `.row-actions` `.row-actions .act` | 每行操作按钮组 |
 | `.context-menu` `.context-menu button` | 右键菜单 |

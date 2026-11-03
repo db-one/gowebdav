@@ -605,7 +605,7 @@
       '</div>';
     return '<tr data-i="' + i + '"' + (isSel(e.path) ? ' class="selected"' : '') + '>' +
       (UI.readonly ? '' : '<td class="col-chk"><input type="checkbox" class="checkbox" data-act="chk" data-i="' + i + '"' + (isSel(e.path) ? ' checked' : '') + '></td>') +
-      '<td class="cell-name">' + UI.icon(UI.fileIcon(e), e.isDir ? 'folder-icon' : '') + '<span class="nm">' + esc(e.name) + '</span></td>' +
+      '<td class="cell-name"><span class="name-cell">' + UI.icon(UI.fileIcon(e), e.isDir ? 'folder-icon' : '') + '<span class="nm">' + esc(e.name) + '</span></span></td>' +
       '<td class="cell-size">' + (e.isDir ? '—' : esc(UI.fmtSize(e.size || 0))) + '</td>' +
       '<td class="cell-mtime">' + esc(e.mtime ? UI.fmtDate(e.mtime) : '—') + '</td>' +
       '<td class="col-act">' + acts + '</td></tr>';
@@ -1230,9 +1230,9 @@
       var d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
       return (d ? d + ' 天 ' : '') + h + ' 小时 ' + m + ' 分';
     }
-    function statItem(label, value, extra) {
-      return '<div class="stat-item"><div class="stat-label">' + esc(label) + '</div>' +
-        '<div class="stat-value">' + esc(value) + '</div>' + (extra || '') + '</div>';
+    function statBlock(label, value) {
+      return '<div class="stat-block"><div class="stat-value">' + esc(value) + '</div>' +
+        '<div class="stat-label">' + esc(label) + '</div></div>';
     }
 
     function load() {
@@ -1252,15 +1252,33 @@
       var url = location.origin + (s.webdavPath || '/');
       var scan = r.scanning ? '<span class="badge badge-warn">正在首次扫描…</span>' : '';
       var h = '<div class="stat-grid">' +
-        statItem('磁盘用量', UI.fmtSize(disk.used || 0) + ' / ' + UI.fmtSize(disk.total || 0),
-          '<div class="usage-bar"><div class="fill" style="width:' + pct + '%"></div></div>' +
-          '<div class="dim">已用 ' + pct + '% · 剩余 ' + esc(UI.fmtSize(disk.free || 0)) + '</div>') +
-        statItem('文件 · 目录', String(r.fileCount == null ? '—' : r.fileCount) + ' · ' + String(r.dirCount == null ? '—' : r.dirCount), scan) +
-        statItem('总大小 · 回收站', (r.totalSize == null ? '—' : UI.fmtSize(r.totalSize)) + ' · ' + (r.trashCount == null ? '—' : r.trashCount + ' 项'),
-          '<div class="dim">' + (r.trashSize ? UI.fmtSize(r.trashSize) : '') + '</div>') +
-        statItem('服务版本 · Go 版本', (r.version || s.version || '—') + ' · ' + (r.goVersion || '—')) +
-        statItem('只读模式 · 根目录', (r.readonly ? '开启' : '关闭') + ' · ' + (r.root || '—')) +
-        statItem('运行时长', uptime(r.uptimeSec)) +
+        '<div class="stat-item">' +
+          statBlock('磁盘用量', UI.fmtSize(disk.used || 0) + ' / ' + UI.fmtSize(disk.total || 0)) +
+          '<div class="usage-bar"><div class="fill' + (pct >= 90 ? ' fill-err' : pct >= 75 ? ' fill-warn' : ' fill-ok') +
+            '" style="width:' + pct + '%"></div></div>' +
+          '<div class="stat-note">已用 ' + pct + '% · 剩余 ' + esc(UI.fmtSize(disk.free || 0)) + '</div>' +
+        '</div>' +
+        '<div class="stat-item">' +
+          statBlock('目录数', r.dirCount == null ? '—' : String(r.dirCount)) +
+          statBlock('文件数', r.fileCount == null ? '—' : String(r.fileCount)) +
+          scan +
+        '</div>' +
+        '<div class="stat-item">' +
+          statBlock('总大小', r.totalSize == null ? '—' : UI.fmtSize(r.totalSize)) +
+          statBlock('回收站', r.trashCount == null ? '—' : r.trashCount + ' 项') +
+          (r.trashSize ? '<div class="stat-note">' + esc(UI.fmtSize(r.trashSize)) + '</div>' : '') +
+        '</div>' +
+        '<div class="stat-item">' +
+          statBlock('服务版本', r.version || s.version || '—') +
+          statBlock('Go 版本', r.goVersion || '—') +
+        '</div>' +
+        '<div class="stat-item">' +
+          statBlock('根目录', r.root || '—') +
+          statBlock('只读模式', r.readonly ? '开启' : '关闭') +
+        '</div>' +
+        '<div class="stat-item">' +
+          statBlock('运行时长', uptime(r.uptimeSec)) +
+        '</div>' +
         '</div>';
       h += '<div class="card"><h3 class="about-h3">最近变更</h3>';
       if (r.recent && r.recent.length) {
