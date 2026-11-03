@@ -1,4 +1,4 @@
-name: Build & Release
+name: 构建与发布
 
 # 仅手动触发（Actions 页面 → Run workflow）
 on:
@@ -25,13 +25,13 @@ env:
 jobs:
   # ---------- 1. 代码质量检查（vet + test + race + e2e） ----------
   quality:
-    name: Code Quality Check
+    name: 代码质量检查
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: 检出代码
         uses: actions/checkout@v4
 
-      - name: Set up Go
+      - name: 设置 Go
         uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -40,10 +40,10 @@ jobs:
       - name: go vet
         run: go vet ./...
 
-      - name: go test (with race)
+      - name: Go 测试（含竞争检测）
         run: go test -race -count=1 ./...
 
-      - name: Set up Node（E2E 需要 node 20+）
+      - name: 设置 Node（E2E 需要 node 20+）
         uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -53,7 +53,7 @@ jobs:
           chmod +x ./e2e/run.sh
           ./e2e/run.sh
 
-      - name: Upload E2E logs on failure
+      - name: 上传 E2E 日志（失败时）
         if: failure()
         uses: actions/upload-artifact@v4
         with:
@@ -64,7 +64,7 @@ jobs:
 
   # ---------- 2. 计算版本号：日期标签 + latest ----------
   meta:
-    name: Compute version
+    name: 计算版本号
     needs: quality
     runs-on: ubuntu-latest
     outputs:
@@ -72,7 +72,7 @@ jobs:
       date_tag: ${{ steps.v.outputs.date_tag }}
       image: ${{ steps.v.outputs.image }}
     steps:
-      - name: Derive version (date-based + optional suffix)
+      - name: 导出版本号（日期标签 + 可选后缀）
         id: v
         run: |
           set -euo pipefail
@@ -90,30 +90,30 @@ jobs:
 
   # ---------- 3. 构建并推送 Docker 镜像（打日期标签 + latest） ----------
   docker:
-    name: Build and push image
+    name: 构建并推送镜像
     needs: [quality, meta]
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
     steps:
-      - name: Checkout
+      - name: 检出代码
         uses: actions/checkout@v4
 
-      - name: Set up QEMU
+      - name: 设置 QEMU
         uses: docker/setup-qemu-action@v3
 
-      - name: Set up Buildx
+      - name: 设置 Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Log in to GHCR
+      - name: 登录 GHCR
         uses: docker/login-action@v3
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Generate image tags and labels
+      - name: 生成镜像标签和标签元数据
         id: meta
         uses: docker/metadata-action@v5
         with:
@@ -124,7 +124,7 @@ jobs:
             # 提交短 SHA，便于按提交回溯
             type=sha,format=short
 
-      - name: Build and push (date + sha tags)
+      - name: 构建并推送镜像（日期标签 + SHA 标签）
         id: build
         uses: docker/build-push-action@v6
         with:
@@ -138,7 +138,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Push latest tag (separate step to ensure it's last)
+      - name: 推送 latest 标签（单独步骤确保最后推送）
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -152,7 +152,7 @@ jobs:
 
   # ---------- 4. 裸二进制（多平台），上传 artifact 并挂到 Release ----------
   binaries:
-    name: Build binary ${{ matrix.suffix }}
+    name: 构建二进制 ${{ matrix.suffix }}
     needs: [quality, meta]
     runs-on: ubuntu-latest
     strategy:
@@ -166,16 +166,16 @@ jobs:
           - { goos: darwin,  goarch: arm64, suffix: darwin-arm64 }
           - { goos: windows, goarch: amd64, suffix: windows-amd64.exe }
     steps:
-      - name: Checkout
+      - name: 检出代码
         uses: actions/checkout@v4
 
-      - name: Set up Go
+      - name: 设置 Go
         uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
           cache: true
 
-      - name: Build
+      - name: 构建
         env:
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
@@ -192,7 +192,7 @@ jobs:
             ./dist/goWebDav-linux-amd64 --version
           fi
 
-      - name: Upload artifact
+      - name: 上传构建产物
         uses: actions/upload-artifact@v4
         with:
           name: goWebDav-${{ matrix.suffix }}
@@ -202,24 +202,24 @@ jobs:
 
   # ---------- 5. 创建 GitHub Release（挂载所有二进制） ----------
   release:
-    name: Publish GitHub Release
+    name: 发布 GitHub Release
     needs: [quality, meta, binaries]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: Checkout
+      - name: 检出代码
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Download all binaries
+      - name: 下载所有构建产物
         uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
 
-      - name: Create release
+      - name: 创建 Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.meta.outputs.date_tag }}

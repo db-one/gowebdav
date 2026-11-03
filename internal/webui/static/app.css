@@ -217,9 +217,13 @@ p { margin: 0; }
   width: 18px;
   height: 18px;
   flex: none;
-  vertical-align: -0.28em;
-  stroke: currentColor;
+  vertical-align: -0.2em;
   fill: currentColor;
+  stroke: none;
+}
+.ic-stroke {
+  fill: none;
+  stroke: currentColor;
 }
 
 /* ---------- 预览弹窗样式 ---------- */
@@ -1246,13 +1250,21 @@ th.sort-active::after,
 /* 回收站表格列宽：名称窄，原路径宽 */
 .table.trash-table {
   table-layout: fixed;
+  width: 100%;
 }
+.table.trash-table th:nth-child(1),
 .table.trash-table td:nth-child(1) { width: 40px; }   /* 复选框 */
-.table.trash-table td:nth-child(2) { width: 150px; }  /* 名称（原来留太宽，砍一半） */
-.table.trash-table td:nth-child(3) { width: 360px; }  /* 原路径（原来太窄，显示不全） */
+.table.trash-table th:nth-child(2),
+.table.trash-table td:nth-child(2) { width: 150px; }  /* 名称 */
+.table.trash-table th:nth-child(3),
+.table.trash-table td:nth-child(3) { width: 360px; }  /* 原路径 */
+.table.trash-table th:nth-child(4),
 .table.trash-table td:nth-child(4) { width: 80px; }   /* 大小 */
+.table.trash-table th:nth-child(5),
 .table.trash-table td:nth-child(5) { width: 140px; }  /* 删除时间 */
-.table.trash-table td:nth-child(6) { width: 80px; }  /* 剩余保留期 */
+.table.trash-table th:nth-child(6),
+.table.trash-table td:nth-child(6) { width: 80px; }   /* 剩余保留期 */
+.table.trash-table th:nth-child(7),
 .table.trash-table td:nth-child(7) { width: 100px; }  /* 操作 */
 
 /* 回收站操作列按钮：文字按钮，不强制正方形，两个按钮之间保持间距 */

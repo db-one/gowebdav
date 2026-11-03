@@ -746,6 +746,10 @@
     if (V && typeof V.login === 'function') {
       try { V.login(); } catch (e) { console.error('Views.login', e); }
     }
+    setTimeout(function () {
+      var inp = document.getElementById('login-password');
+      if (inp) inp.focus();
+    }, 50);
   }
 
   function enterApp() {
