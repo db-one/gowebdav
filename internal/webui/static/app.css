@@ -95,6 +95,13 @@ body {
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  zoom: 1.1;
+}
+@supports not ((zoom: 1)) {
+  body {
+    transform: scale(1.1);
+    transform-origin: 0 0;
+  }
 }
 
 a { color: var(--accent); text-decoration: none; }
@@ -217,13 +224,9 @@ p { margin: 0; }
   width: 18px;
   height: 18px;
   flex: none;
-  vertical-align: -0.2em;
-  fill: currentColor;
-  stroke: none;
-}
-.ic-stroke {
-  fill: none;
+  vertical-align: -0.28em;
   stroke: currentColor;
+  fill: none;
 }
 
 /* ---------- 预览弹窗样式 ---------- */
