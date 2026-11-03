@@ -89,19 +89,12 @@ html, body { height: 100%; }
 body {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 13.5px;
-  line-height: 1.45;
+  font-size: 15px;
+  line-height: 1.5;
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  zoom: 1.1;
-}
-@supports not ((zoom: 1)) {
-  body {
-    transform: scale(1.1);
-    transform-origin: 0 0;
-  }
 }
 
 a { color: var(--accent); text-decoration: none; }
@@ -157,7 +150,7 @@ p { margin: 0; }
   outline: none;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
 }
-.btn .ic { width: 15px; height: 15px; }
+.btn .ic { width: 18px; height: 18px; }
 
 .btn-primary {
   color: #fff;
@@ -193,7 +186,7 @@ p { margin: 0; }
 }
 
 .btn-sm { padding: 3px 9px; font-size: 12px; border-radius: 5px; gap: 4px; }
-.btn-sm .ic { width: 13px; height: 13px; }
+.btn-sm .ic { width: 16px; height: 16px; }
 
 .icon-btn {
   display: inline-flex;
@@ -216,13 +209,13 @@ p { margin: 0; }
   outline: none;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
 }
-.icon-btn .ic { width: 17px; height: 17px; }
+.icon-btn .ic { width: 20px; height: 20px; }
 .icon-btn:disabled { opacity: .45; cursor: not-allowed; }
 
 /* ---------- 图标尺寸（<svg class="ic"><use href="#i-…"/></svg>） ---------- */
 .ic {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   flex: none;
   vertical-align: -0.28em;
   stroke: currentColor;
@@ -352,7 +345,6 @@ p { margin: 0; }
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
-  overflow-y: auto;
 }
 
 #sidebar {
@@ -661,6 +653,7 @@ p { margin: 0; }
 }
 .table .name-cell .ic { color: var(--text-dim); }
 .table tr:first-child td .ic { color: var(--accent-2); }
+.folder-icon { color: var(--accent-2); }
 .table .size-cell, .table .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-dim); }
 .table .dim { color: var(--text-dim); }
 
@@ -721,7 +714,7 @@ th.sort-active::after,
   object-fit: cover;
   display: block;
 }
-.grid .tile-thumb .ic { width: 34px; height: 34px; }
+.grid .tile-thumb .ic { width: 41px; height: 41px; }
 .grid .tile-thumb .ic.dir { color: var(--accent-2); }
 .grid .tile-name {
   font-size: 12.5px;

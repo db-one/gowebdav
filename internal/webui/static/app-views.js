@@ -243,7 +243,7 @@
       var body = el('div');
       body.innerHTML =
         '<div class="toolbar dp-bar">' +
-        '<button type="button" class="btn btn-sm" data-d="up">' + UI.icon('folder') + ' 上级</button>' +
+        '<button type="button" class="btn btn-sm" data-d="up">' + UI.icon('folder', 'folder-icon') + ' 上级</button>' +
         '<button type="button" class="btn btn-sm" data-d="mkdir">' + UI.icon('new') + ' 新建文件夹</button>' +
         '<div class="spacer"></div><code class="dp-cur"></code></div>' +
         '<div class="dp-list">' + skeleton(4) + '</div>';
@@ -265,7 +265,7 @@
           listEl.innerHTML = dirs.length
             ? dirs.map(function (d, i) {
                 return '<button type="button" class="btn btn-ghost dp-row" data-i="' + i + '">' +
-                  UI.icon('folder') + ' ' + esc(d.name) + '</button>';
+                  UI.icon('folder', 'folder-icon') + ' ' + esc(d.name) + '</button>';
               }).join('')
             : emptyState('没有子目录', '可直接移动到当前目录');
           UI.q('.dp-cur', body).textContent = '当前目录：' + cur;
@@ -605,7 +605,7 @@
       '</div>';
     return '<tr data-i="' + i + '"' + (isSel(e.path) ? ' class="selected"' : '') + '>' +
       (UI.readonly ? '' : '<td class="col-chk"><input type="checkbox" class="checkbox" data-act="chk" data-i="' + i + '"' + (isSel(e.path) ? ' checked' : '') + '></td>') +
-      '<td class="cell-name">' + UI.icon(UI.fileIcon(e)) + '<span class="nm">' + esc(e.name) + '</span></td>' +
+      '<td class="cell-name">' + UI.icon(UI.fileIcon(e), e.isDir ? 'folder-icon' : '') + '<span class="nm">' + esc(e.name) + '</span></td>' +
       '<td class="cell-size">' + (e.isDir ? '—' : esc(UI.fmtSize(e.size || 0))) + '</td>' +
       '<td class="cell-mtime">' + esc(e.mtime ? UI.fmtDate(e.mtime) : '—') + '</td>' +
       '<td class="col-act">' + acts + '</td></tr>';
@@ -613,7 +613,7 @@
 
   function fvTileHtml(e) {
     var i = S.entries.indexOf(e);
-    var thumb = UI.icon(UI.fileIcon(e));
+    var thumb = UI.icon(UI.fileIcon(e), e.isDir ? 'folder-icon' : '');
     if (e.thumbUrl) {
       thumb += '<img class="tile-thumb-img" loading="lazy" alt="" src="' + esc(e.thumbUrl) + '" onerror="this.remove()">';
     }
@@ -1012,7 +1012,7 @@
         var rem = remain(it.expiresAt);
         return '<tr data-i="' + i + '"' + (isSel(it.id) ? ' class="selected"' : '') + '">' +
           (ro ? '' : '<td class="col-chk"><input type="checkbox" class="checkbox" data-act="chk" data-i="' + i + '"' + (isSel(it.id) ? ' checked' : '') + '></td>') +
-          '<td>' + UI.icon(it.isDir ? 'folder' : UI.fileIcon(it)) + ' ' + esc(it.name) + '</td>' +
+          '<td>' + UI.icon(it.isDir ? 'folder' : UI.fileIcon(it), it.isDir ? 'folder-icon' : '') + ' ' + esc(it.name) + '</td>' +
           '<td class="dim">' + esc(it.origPath) + '</td>' +
           '<td>' + (it.isDir ? '—' : esc(UI.fmtSize(it.size || 0))) + '</td>' +
           '<td>' + esc(it.deletedAt ? UI.fmtDate(it.deletedAt) : '—') + '</td>' +
