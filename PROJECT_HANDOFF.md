@@ -189,7 +189,7 @@ docker run -d --name WebDav-Go --restart=unless-stopped \
 - 只读模式：API/WebDAV/回收站/上传/编辑/重命名/移动/复制/删除/建目录/touch 全链路拦截
 - 回收站隔离：逻辑路径 `/.gowebdav_trash` 对 WebDAV/列表/搜索/下载/缩略图/预览全隐藏
 - 资源限制：JSON 请求体 10MB、上传单文件限制、编辑/预览文本 2MB、搜索 2000 条、统计遍历 500k 文件
-- 审计日志：JSON Lines 结构化，可落盘
+- 审计日志：JSON Lines 结构化，**不落盘**，内存环形缓冲，Web 页面和 Docker stdout/stderr 查看
 
 **已应用补丁：**
 - 安全响应头（CSP/X-Frame-Options/Referrer-Policy/Permissions-Policy）
@@ -223,6 +223,7 @@ docker run -d --name WebDav-Go --restart=unless-stopped \
 | 镜像拉取 `unauthorized` | GHCR 包默认私有 | 手动设为 Public 或 `docker login ghcr.io` |
 | 页面提示「管理界面已禁用」 | 未配置密码且未设 `-ui on` / `--allow-anonymous-ui` | 配置密码或显式开启 UI |
 | 移动端表格/预览窗口内容截断 | 表格未换行 | 表格已 `white-space: pre-wrap`，预览元数据标签列 90px，值列自适应换行 |
+| 日志 | 需要落盘或挂载日志卷 | 不落盘，直接在 Web 页面查看内存环形日志，或查看 Docker stdout/stderr |
 
 ---
 

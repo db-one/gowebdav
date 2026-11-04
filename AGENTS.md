@@ -92,7 +92,7 @@ docker build -t gowebdav:2.0 .
 | `GOWEBDAV_THUMBNAILS` / `GOWEBDAV_THUMB_CACHE_DIR` | 缩略图 | on / 系统临时目录 |
 | `GOWEBDAV_MAX_UPLOAD_MB` | 单文件上限 MB，0=不限 | 0 |
 | `GOWEBDAV_SESSION_HOURS` | 登录有效期 | 168 |
-| `GOWEBDAV_LOG_LEVEL` / `GOWEBDAV_LOG_FORMAT` / `GOWEBDAV_LOG_FILE` / `GOWEBDAV_LOG_RING` | 日志 | info / text / 空 / 5000 |
+| `GOWEBDAV_LOG_LEVEL` / `GOWEBDAV_LOG_FORMAT` / `GOWEBDAV_LOG_RING` | 日志 | info / text / 5000 |
 | `GOWEBDAV_SHARE_HOURS` | 分享链接有效期 | 3600（1 小时） |
 
 Docker 部署示例：

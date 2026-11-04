@@ -36,8 +36,7 @@ services:
       # ========== 日志 ==========
       # GOWEBDAV_LOG_LEVEL: "info"          # debug | info | warn | error（默认 info）
       # GOWEBDAV_LOG_FORMAT: "text"         # text | json（默认 text）
-      # GOWEBDAV_LOG_FILE: ""               # 审计日志路径（JSON Lines，默认不落盘；建议挂卷后用 /data/logs/audit.jsonl）
-      # GOWEBDAV_LOG_RING: "5000"           # 内存日志条数（默认 5000，界面可查）
+      # GOWEBDAV_LOG_RING: "5000"           # 内存日志条数（默认 5000，Web 页面和 Docker log 可查看，不落盘）
 
       # ========== 搜索 / 统计 ==========
       # GOWEBDAV_SEARCH_LIMIT: "2000"       # 搜索结果上限（默认 2000，最大 20000）
@@ -52,7 +51,6 @@ services:
 
     volumes:
       - /docker/gowebdav:/data                # 数据卷（必挂）
-      - /docker/gowebdav/logs:/data/logs      # 审计日志落盘用（需配合 GOWEBDAV_LOG_FILE）
 
     # 如需以只读根文件系统运行（更安全），需额外给 /tmp 可写空间：
     # read_only: true
