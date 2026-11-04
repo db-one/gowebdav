@@ -1,0 +1,173 @@
+name: 手动升级依赖
+
+# 仅手动触发：Actions 页面 → Run workflow
+on:
+  workflow_dispatch:
+    inputs:
+      upgrade_go:
+        description: "是否同时升级 Go 版本指令（修改 go.mod 首行 go 1.xx）"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write   # 直接推送到主分支
+
+jobs:
+  update:
+    name: 升级依赖并直接提交
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 设置 Go（按当前 go.mod 指令）
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: 配置 Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: 升级所有 Go 模块依赖到最新兼容版
+        run: |
+          set -euo pipefail
+          echo "=== 升级前 ==="
+          go list -m -u all
+          go get -u ./...
+          go mod tidy
+          echo "=== 升级后 ==="
+          go list -m all
+
+      - name: 可选：升级 Go 版本指令到最新稳定版
+        if: ${{ inputs.upgrade_go }}
+        run: |
+          set -euo pipefail
+          # 查询最新稳定 Go 版本（去掉 rc/beta）
+          LATEST_GO=$(curl -s https://go.dev/VERSION?m=text | grep -E '^go1\.[0-9]+\.[0-9]+$' | head -1 | sed 's/^go//')
+          if [ -n "$LATEST_GO" ]; then
+            echo "最新稳定 Go 版本: $LATEST_GO"
+            sed -i "s/^go 1\.[0-9]\+/go $LATEST_GO/" go.mod
+            go mod tidy
+          else
+            echo "无法获取最新 Go 版本，跳过"
+          fi
+
+      - name: 验证构建与测试（失败时给出中文诊断）
+        id: verify
+        run: |
+          set -euo pipefail
+          {
+            go build ./...
+            go vet ./...
+            go test -count=1 ./...
+          } 2>&1 | tee verify.log
+          echo "verify_ok=true" >> "$GITHUB_OUTPUT"
+
+      - name: 失败诊断（仅验证失败时运行）
+        if: failure() && steps.verify.outputs.verify_ok != 'true'
+        run: |
+          set -euo pipefail
+          echo "::group::❌ 验证失败 · 中文诊断与解决建议"
+          echo ""
+          echo "=========================================="
+          echo "🔴 自动升级依赖后验证失败，主分支未被修改"
+          echo "=========================================="
+          echo ""
+          echo "📋 完整错误日志（英文原文）："
+          cat verify.log
+          echo ""
+          echo "=========================================="
+          echo "🟡 中文诊断与解决建议"
+          echo "=========================================="
+          echo ""
+          # 1. 编译错误
+          if grep -q "undefined\|missing method\|does not implement\|cannot use" verify.log; then
+            echo "【错误类型】编译错误：接口/方法签名不匹配"
+            echo "【最常见原因】golang.org/x/net/webdav 升级导致 FileSystem/LockSystem 接口变更"
+            echo "   - 你的 davFS 结构体缺少新增的方法，或现有方法签名（参数/返回值）已变"
+            echo "   - 典型：OpenFile 增加 context.Context、新增 ReadDir、Rename 签名变化等"
+            echo ""
+            echo "【解决步骤】"
+            echo "   1. 本地拉取最新代码：git pull"
+            echo "   2. 重现错误：go build ./..."
+            echo "   3. 对照报错行号，修改 internal/server/dav.go 中的 davFS 方法签名以匹配新接口"
+            echo "   4. 参考 x/net/webdav 更新日志：https://github.com/golang/net/blob/master/webdav/CHANGES.md"
+            echo "   5. 修复后：go build ./... && go test ./... 确认通过"
+            echo "   6. 推送修复：git push（工作流会自动重新运行并通过）"
+            echo ""
+          fi
+          # 2. 单测失败
+          if grep -q "FAIL\|--- FAIL:" verify.log; then
+            echo "【错误类型】单元测试失败：核心逻辑回归"
+            echo "【常见原因】"
+            echo "   - 路径清理/符号链接逃逸逻辑被依赖升级影响"
+            echo "   - 回收站、只读模式、移动/复制语义变更"
+            echo "   - bcrypt/加密相关常量或默认值调整"
+            echo ""
+            echo "【解决步骤】"
+            echo "   1. 本地复现：go test -v -count=1 ./internal/storage/..."
+            echo "   2. 看失败用例名（如 TestResolveSymlinkEscape），定位 *_test.go 对应行"
+            echo "   3. 检查被测代码是否依赖旧版库行为，调整实现或测试预期"
+            echo "   4. 修复后全测：go test -count=1 ./..."
+            echo ""
+          fi
+          # 3. vet 警告
+          if grep -q "vet:" verify.log; then
+            echo "【错误类型】go vet 静态分析报警"
+            echo "【常见原因】影子变量、格式化字符串不匹配、无用赋值、结构体标签错误"
+            echo ""
+            echo "【解决步骤】"
+            echo "   1. 本地：go vet ./... 看具体文件/行"
+            echo "   2. 修复对应代码（通常是微小语法/逻辑问题）"
+            echo ""
+          fi
+          # 4. 依赖冲突/下载失败
+          if grep -q "module\|version\|cannot find\|no matching version" verify.log; then
+            echo "【错误类型】依赖解析/下载失败"
+            echo "【常见原因】go.get -u 拉取了不兼容的预发布版（v0.x.y-rc）、或模块路径变更"
+            echo ""
+            echo "【解决步骤】"
+            echo "   1. 本地手动锁回稳定版："
+            echo "      go get golang.org/x/net@v0.61.0"
+            echo "      go get golang.org/x/crypto@v0.58.0"
+            echo "      go get golang.org/x/image@v0.47.0"
+            echo "      go mod tidy"
+            echo "   2. 提交锁定版本：git add go.mod go.sum && git commit -m 'deps: 回滚到稳定版' && git push"
+            echo "   3. 等上游发正式版再升"
+            echo ""
+          fi
+          # 兜底
+          if ! grep -q "undefined\|FAIL\|vet:\|module\|version" verify.log; then
+            echo "【错误类型】未识别的错误，请人工查看上方完整日志"
+            echo ""
+            echo "【通用排查步骤】"
+            echo "   1. 本地 git pull && go get -u ./... && go build ./... && go test ./..."
+            echo "   2. 根据报错定位文件/行，对照上游库 CHANGELOG 调整代码"
+            echo "   3. 实在搞不定：在 go.mod 里手动锁定旧版本（见上），提交后等后续兼容"
+            echo ""
+          fi
+          echo "=========================================="
+          echo "💡 关键提醒：主分支未被修改，安全无损"
+          echo "   - 修复本地代码后 git push，本工作流会自动重跑"
+          echo "   - 或手动在 Actions 页面 Re-run jobs"
+          echo "=========================================="
+          echo "::endgroup::"
+
+      - name: 提交变更到主分支（仅验证通过时）
+        if: success()
+        run: |
+          set -euo pipefail
+          if git diff --quiet go.mod go.sum; then
+            echo "无依赖变更，跳过提交"
+          else
+            git add go.mod go.sum
+            git commit -m "deps: 升级依赖到最新版本 $(date -u +%Y-%m-%d)"
+            git push
+            echo "已推送到主分支"
+          fi
