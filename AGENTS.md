@@ -24,6 +24,7 @@ gwd/
 ├── README.md                    ⚠ 用户已审查定稿，禁止修改
 ├── LICENSE                      GPL-3.0
 ├── .github/workflows/release.yml  CI：手动触发，构建+推送+Release
+├── .github/workflows/deps-update.yml  手动依赖升级（直接推主分支，含中文诊断）
 ├── internal/
 │   ├── config/config.go         配置：CLI > env > JSON > 默认值；GOWEBDAV_* 环境变量
 │   ├── auth/auth.go             单密码 + 内存会话 + Share Token（免登录下载）
@@ -33,9 +34,10 @@ gwd/
 │   ├── logging/                 日志（内存环形+JSON Lines 审计）
 │   ├── webui/                   原生 JS SPA（app-core.js / app-views.js / app.css / index.html），无框架无构建
 │   └── tzdata/                  内嵌 IANA 时区库
-├── test/e2e/                    端到端测试（run.sh + e2e.mjs + e2e2.mjs + mkpng.go）
-├── state/                       运行时状态目录
-└── docs/                        UI_CONTRACT.md / API.md
+├── e2e/                         端到端测试（run.sh + e2e.mjs + e2e2.mjs + mkpng.go）
+│   （原 test/ 目录已改名为 e2e/）
+├── docs/                        UI_CONTRACT.md / API.md
+├── PROJECT_HANDOFF.md           项目交接文档（供后续 AI 接手参考）
 ```
 
 ## 3. 构建与测试（本地）
@@ -49,8 +51,8 @@ cd /root/gowebdav
 go build ./...        # 必须成功
 go vet ./...          # 必须无输出
 go test -count=1 ./... # 6 包全 ok
-chmod +x ./test/e2e/run.sh
-./test/e2e/run.sh     # 129 断言全过，exit 0
+chmod +x ./e2e/run.sh
+./e2e/run.sh          # 129 断言全过，exit 0
 ```
 
 注意：E2E 测试会占用 18080-18084 端口，需 node 20+。
@@ -64,7 +66,8 @@ docker build -t gowebdav:2.0 .
 ## 4. CI / GitHub Actions
 
 - 触发方式：**仅手动触发**（`workflow_dispatch`），不再监听 push/tag
-- Job 流程：Code Quality Check → Compute version → Build & push（amd64+arm64，分两步：先 date+sha，后 latest）→ binaries（6 平台）→ GitHub Release
+- release.yml：Code Quality Check → Compute version → Build & push（amd64+arm64，分两步：先 date+sha，后 latest）→ binaries（6 平台）→ GitHub Release
+- deps-update.yml：手动触发，`go get -u ./...` → `go mod tidy` → `go build/vet/test` → 验证通过直接 `git push` 主分支；验证失败不推送，输出中文诊断
 - 镜像标签：`v2026-10-30`（日期，永久保留）、`latest`（最后推送，作为页面主标签）、`sha-xxx`（短 SHA）
 - GHCR 包已手动设为 Public，可直接 `docker pull ghcr.io/db-one/gowebdav:latest`
 
@@ -120,7 +123,7 @@ docker run -d --name WebDav-Go --restart=unless-stopped \
 - **镜像基于 scratch**：无 shell，无 tzdata 包，时区已内嵌
 - **符号链接硬编码禁止**：`FollowSymlinks` 永远为 false，不可配置，防路径穿越
 - **默认写超时 3600 秒**（60 分钟），可设 0 表示不限
-- **`test/` 目录已改名为 `e2e/`**，CI 和本地测试均使用 `./e2e/run.sh`
+- **`e2e/`** 目录（原 `test/` 已改名），CI 和本地测试均使用 `./e2e/run.sh`
 
 ## 8. 常见问题
 
@@ -130,9 +133,11 @@ docker run -d --name WebDav-Go --restart=unless-stopped \
 4. **移动文件到上级目录失败**：已修复 `isUnder` 参数反了的 bug，可正常移动到父目录和根目录。
 5. **移动端表格/预览窗口内容截断**：表格已 `white-space: pre-wrap`，预览元数据表格标签列 90px，值列自适应换行。
 6. **目录图标空/非空**：后端统计 `ChildCount`，空目录浅色图标，非空目录蓝色图标。
+7. **图标颜色**：所有表格图统一染色为 `var(--accent-2)`，移除只对第一行生效的 `tr:first-child` 规则。
 
 ## 7. 提交规范
 
 - 提交信息用中文，简洁直接
 - 不要修改 `README.md`
 - 提交前务必跑完 `go build`、`go vet`、`go test`、`./e2e/run.sh`
+- 前端改动（app.css / app-views.js / index.html）无需重建 Go 二进制，用户复制 3 个静态文件后刷新浏览器即可生效
