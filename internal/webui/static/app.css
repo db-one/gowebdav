@@ -659,15 +659,16 @@ p { margin: 0; }
   max-width: 100%;
   min-width: 0;
 }
-.table .name-cell .ic { color: var(--text-dim); flex: none; }
+.table .name-cell .ic { color: var(--accent-2); flex: none; }
 .table .name-cell .nm {
   color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: pre-wrap;
 }
-.table tr:first-child td .ic { color: var(--accent-2); }
 .folder-icon { color: var(--accent-2); }
+/* 表格内所有图标统一染色（包括回收站等未被 name-cell 包裹的情况） */
+.table td .ic { color: var(--accent-2); }
 .table .size-cell, .table .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-dim); }
 .table .dim { color: var(--text-dim); }
 
