@@ -361,6 +361,28 @@ func (s *Server) serveStatic(w http.ResponseWriter, r *http.Request, urlPath str
 	s.serveStaticFile(w, r, name, false)
 }
 
+// securityHeaders 统一给页面/静态资源/文件直链加安全响应头。
+func (s *Server) securityHeaders(w http.ResponseWriter, isHTML bool) {
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("X-Frame-Options", "DENY")
+	w.Header().Set("Referrer-Policy", "same-origin")
+	w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+	if isHTML {
+		// CSP：允许内联脚本/样式（SPA 无构建）、同源图片/字体/连接；
+		// default-src 'self' 防止外域资源加载；frame-ancestors 'none' 禁嵌入。
+		w.Header().Set("Content-Security-Policy",
+			"default-src 'self'; "+
+				"script-src 'self' 'unsafe-inline'; "+
+				"style-src 'self' 'unsafe-inline'; "+
+				"img-src 'self' data:; "+
+				"font-src 'self'; "+
+				"connect-src 'self'; "+
+				"frame-ancestors 'none'; "+
+				"base-uri 'self'; "+
+				"form-action 'self'")
+	}
+}
+
 func (s *Server) serveStaticFile(w http.ResponseWriter, r *http.Request, name string, isIndex bool) {
 	b, err := fs.ReadFile(s.uiFS, name)
 	if err != nil {
@@ -374,7 +396,7 @@ func (s *Server) serveStaticFile(w http.ResponseWriter, r *http.Request, name st
 	} else {
 		w.Header().Set("Cache-Control", "public, max-age=300")
 	}
-	w.Header().Set("X-Content-Type-Options", "nosniff")
+	s.securityHeaders(w, strings.HasSuffix(name, ".html"))
 	if r.Method == http.MethodHead {
 		w.Header().Set("Content-Length", fmt.Sprint(len(b)))
 		w.WriteHeader(http.StatusOK)
@@ -387,6 +409,7 @@ func (s *Server) serveStaticFile(w http.ResponseWriter, r *http.Request, name st
 func (s *Server) serveUIDisabled(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusForbidden)
+	s.securityHeaders(w, true)
 	_, _ = io.WriteString(w, `<!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <title>GoWebDav</title><body style="font-family:sans-serif;max-width:32em;margin:4em auto;padding:0 1em">
 <h1>管理界面已禁用</h1><p>本服务当前以 <code>-ui off</code> 运行，仅提供 WebDAV 协议访问。</p>
@@ -403,6 +426,7 @@ func (s *Server) serveRawFile(w http.ResponseWriter, r *http.Request, abs, logic
 	defer f.Close()
 
 	w.Header().Set("X-Content-Type-Options", "nosniff")
+	s.securityHeaders(w, false)
 	kind := contentTypeOf(fi.Name())
 	if kind == "" {
 		kind = "application/octet-stream"

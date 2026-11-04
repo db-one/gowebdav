@@ -1317,17 +1317,16 @@ th.sort-active::after,
   margin-top: 0px;
 }
 
-/* 表格移动端横向滚动，防止长路径超出边框 */
+/* 表格移动端横向滚动，防止长路径超出边框；不逐字拆分单元格文字 */
 @media (max-width: 859px) {
   .card > table.table {
     display: block;
     overflow-x: auto;
-    white-space: normal;
   }
   .card > table.table thead th,
   .card > table.table tbody td {
-    white-space: normal;
-    word-break: break-all;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
   }
 }
 .pager {

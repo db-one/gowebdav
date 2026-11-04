@@ -96,6 +96,7 @@ func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) setSessionCookie(w http.ResponseWriter, token string) {
+	secure := s.cfg.TrustedProxy // 反代终结 HTTPS 时由反代层设置 X-Forwarded-Proto，这里信任则加 Secure
 	http.SetCookie(w, &http.Cookie{
 		Name:     auth.CookieName,
 		Value:    token,
@@ -103,5 +104,6 @@ func (s *Server) setSessionCookie(w http.ResponseWriter, token string) {
 		MaxAge:   int(s.cfg.SessionTTL / time.Second),
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
+		Secure:   secure,
 	})
 }
