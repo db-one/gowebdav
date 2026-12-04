@@ -102,6 +102,15 @@ func New(cfg *config.Config, logger *logging.Logger) (*Server, error) {
 			if err == nil {
 				return
 			}
+			// 预期内的冲突：如 MKCOL 建目录但目标已存在（ScriptCat 等客户端
+			// 幂等建目录的常规流程），os.IsExist 时库返回 405，属正常业务，
+			// 记 debug 而不是 error，避免误报警错刷屏。
+			if os.IsExist(err) {
+				logger.With(logging.KindWebDAV).
+					Method(r.Method).Path(r.URL.Path).
+					Msgf("webdav 冲突(目标已存在): %v", err).Debug()
+				return
+			}
 			logger.With(logging.KindWebDAV).
 				Method(r.Method).Path(r.URL.Path).
 				Msgf("webdav 错误: %v", err).Error()
